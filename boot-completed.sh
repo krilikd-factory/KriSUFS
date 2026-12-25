@@ -16,10 +16,16 @@ ksu_feature() {   # <name> <0|1>
 ksu_feature su_compat     "${cfg_su_compat}"
 ksu_feature kernel_umount "${cfg_kernel_umount}"
 ksu_feature selinux_hide  "${cfg_selinux_hide}"
+# AVC spoof: the working lever on KernelSU-Next is the native ksud feature
+# (ID 10003). The susfs enable_avc_log_spoofing call in post-fs-data is kept as a
+# fallback for kernels that compile that susfs feature instead.
+ksu_feature avc_spoof     "${cfg_avc_log_spoof}"
 "${KSUD}" feature save 2>/dev/null
 
-# shrink the logcat ring buffer (smaller window for a detector to scrape)
-[ "${cfg_shrink_log}" = "1" ] && logcat -G 64K 2>/dev/null
+# shrink the logcat ring buffer: small enough to limit a scraper's window, but not
+# so small it starves AutoSystemBoost's log-based features (64K did; 256K is the
+# stack-friendly floor).
+[ "${cfg_shrink_log}" = "1" ] && logcat -G 256K 2>/dev/null
 
 # hide the adb control socket
 [ "${cfg_hide_adb_socket}" = "1" ] && sus_path_loop "/dev/socket/adbd"

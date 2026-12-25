@@ -10,8 +10,19 @@ PERSIST=/data/adb/krisufs
 [ -f "${MODDIR}/utils.sh" ] && . "${MODDIR}/utils.sh"
 [ -f "${PERSIST}/config.sh" ] && . "${PERSIST}/config.sh"
 
-# restore the SUSFS CLI (a manager update can wipe /data/adb/ksu/bin)
-[ -f "${PERSIST}/susfs" ] && { cp -pf "${PERSIST}/susfs" "${DEST_BIN}/susfs"; chmod 0755 "${DEST_BIN}/susfs"; ln -sf "${DEST_BIN}/susfs" "${DEST_BIN}/ksu_susfs"; }
+# restore the SUSFS CLI (a manager update can wipe /data/adb/ksu/bin), but never
+# downgrade a richer one already in place — e.g. a CLI that exposes add_sus_mount.
+if [ -f "${PERSIST}/susfs" ]; then
+	_need=0
+	[ -x "${DEST_BIN}/susfs" ] || _need=1
+	if [ "${_need}" = "0" ] && "${PERSIST}/susfs" 2>&1 | grep -q add_sus_mount && ! "${DEST_BIN}/susfs" 2>&1 | grep -q add_sus_mount; then
+		_need=1   # upgrade: ours has add_sus_mount, the installed one does not
+	fi
+	if [ "${_need}" = "1" ]; then
+		cp -pf "${PERSIST}/susfs" "${DEST_BIN}/susfs"; chmod 0755 "${DEST_BIN}/susfs"
+		ln -sf "${DEST_BIN}/susfs" "${DEST_BIN}/ksu_susfs"
+	fi
+fi
 
 # fresh logs
 : >"${PERSIST}/log.txt" 2>/dev/null
@@ -30,21 +41,12 @@ else
 	"${SUSFS}" enable_log 0 2>/dev/null
 fi
 
-# ---- uname spoof ------------------------------------------------------------
+# ---- uname spoof (stable + consistent with /proc/version) -------------------
 if [ "${cfg_custom_uname}" = "1" ]; then
 	set_uname "${cfg_uname_release:-default}" "${cfg_uname_version:-default}"
 elif [ "${cfg_spoof_uname}" = "1" ]; then
-	kver=$(awk '{print $3}' /proc/version 2>/dev/null | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
-	uver="#1 SMP PREEMPT $(resetprop ro.build.date 2>/dev/null | tr -s ' ')"
-	variant=$("${SUSFS}" show variant 2>/dev/null)
-	rnd() { shuf -i "$1"-"$2" -n 1 2>/dev/null || echo "$1"; }
-	if [ "${variant}" = "GKI" ]; then
-		kmi=$(/data/adb/ksud boot-info current-kmi 2>/dev/null | cut -d'-' -f1)
-		urel="${kver}-${kmi}-$(rnd 1 9)-g$(rnd 10000000 99999999)-ab$(rnd 10000000 99999999)"
-	else
-		urel="${kver}-g$(rnd 10000000 99999999)"
-	fi
-	set_uname "${urel}" "${uver}"
+	ensure_uname_cache
+	set_uname "${CFG_UNAME_REL}" "${CFG_UNAME_VER}"
 fi
 
 # ---- property + security-patch spoof (early pass) ---------------------------

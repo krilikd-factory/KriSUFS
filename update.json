@@ -1,6 +1,6 @@
 {
-  "version": "v0.1.0",
-  "versionCode": 100,
-  "zipUrl": "https://github.com/krilikd-factory/KriSUFS/releases/download/v0.1.0/KriSUFS-v0.1.0.zip",
+  "version": "v0.1.1",
+  "versionCode": 101,
+  "zipUrl": "https://github.com/krilikd-factory/KriSUFS/releases/download/v0.1.1/KriSUFS-v0.1.1.zip",
   "changelog": "https://raw.githubusercontent.com/krilikd-factory/KriSUFS/main/CHANGELOG.md"
 }

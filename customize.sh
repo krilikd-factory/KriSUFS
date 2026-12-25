@@ -28,8 +28,22 @@ fi
 [ -f "${MODPATH}/utils.sh" ] && . "${MODPATH}/utils.sh"
 
 # ---- install the SUSFS CLI --------------------------------------------------
-ui_print "- Installing SUSFS CLI into ${DEST_BIN}"
-cp -f "${MODPATH}/tools/susfs" "${DEST_BIN}/susfs"
+# NEVER clobber a CLI that is already there unless ours is strictly better: a
+# CLI/kernel ABI mismatch makes every susfs call fail silently (2>/dev/null) and
+# would break ASB's add_sus_kstat and KriZygisk's susfs probe too. Keep the
+# installed (kernel-matched) one; replace it only when it is missing, or when ours
+# adds add_sus_mount that the installed one lacks.
+chmod 0755 "${MODPATH}/tools/susfs" 2>/dev/null
+cli_has() { { "$1"; "$1" --help; } 2>&1 | grep -q "$2"; }
+if [ ! -x "${DEST_BIN}/susfs" ]; then
+	ui_print "- Installing SUSFS CLI into ${DEST_BIN}"
+	cp -f "${MODPATH}/tools/susfs" "${DEST_BIN}/susfs"
+elif cli_has "${MODPATH}/tools/susfs" add_sus_mount && ! cli_has "${DEST_BIN}/susfs" add_sus_mount; then
+	ui_print "- Upgrading SUSFS CLI (bundled one adds add_sus_mount)"
+	cp -f "${MODPATH}/tools/susfs" "${DEST_BIN}/susfs"
+else
+	ui_print "- Keeping the installed SUSFS CLI (kernel-matched)"
+fi
 chmod 0755 "${DEST_BIN}/susfs"
 ln -sf "${DEST_BIN}/susfs" "${DEST_BIN}/ksu_susfs"   # compatibility alias
 

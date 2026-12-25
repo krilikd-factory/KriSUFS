@@ -22,9 +22,18 @@ else
 	[ "${cfg_spoof_patch_vendor}" = "1" ] && spoof_patch_vendor
 fi
 
-# ---- remove the "..5.u.S" susfs marker + keep removing it -------------------
+# ---- hide /data/adb — the single most reliable app-visible root tell --------
+# /data is o+x, so any uid>=10000 app can stat /data/adb; on a stock device that
+# path does not exist. add_sus_path_loop ENOENTs it for umounted app procs and
+# re-applies on zygote spawn. Costs nothing until an app actually probes it.
+[ "${cfg_hide_data_adb}" = "1" ] && sus_path_loop "/data/adb"
+
+# ---- remove the "..5.u.S" susfs marker (one-shot; narrow watches below) ------
+# We deliberately do NOT inotify-watch the /sdcard ROOT: that fires on EVERY file
+# created anywhere on primary storage (every photo/download/app write) — a real
+# battery/latency cost for a marker that is created once at boot. The boot sweep
+# here plus the 3 narrow Android/{data,media,obb} watches cover the leak paths.
 rm -rf "${SD}/..5.u.S" "${SD}/Android/data/..5.u.S" "${SD}/Android/media/..5.u.S" "${SD}/Android/obb/..5.u.S" 2>/dev/null
-inotifyd "${MODDIR}/remove_markers.sh" "${SD}":n 2>/dev/null &
 
 # ---- hide KernelSU manager directories on /sdcard ---------------------------
 if [ "${cfg_hide_ksu_dirs}" = "1" ]; then
@@ -63,6 +72,12 @@ _load "${PERSIST}/custom_sus_map.txt"       sus_map
 _load "${PERSIST}/custom_kernel_umount.txt" kernel_umount
 [ -s "${PERSIST}/custom_kernel_umount.txt" ] && /data/adb/ksud kernel notify-module-mounted 2>/dev/null
 
+# ---- hide the stack's own zygisk libraries from /proc/self/maps --------------
+[ "${cfg_hide_zygisk_maps}" = "1" ] && hide_zygisk_maps
+
+# ---- hide the stack's own module/bind mounts (surgical; needs add_sus_mount) -
+[ "${cfg_hide_module_mounts}" = "1" ] && hide_module_mounts
+
 # ---- priority uid filter (optional) ----------------------------------------
 if [ "${cfg_uid_filter}" = "1" ] && [ -f /data/system/packages.list ]; then
 	pkgs=$(awk '$2 >= 10000 {p=p (p?",":"") $1} END{print p}' /data/system/packages.list)
@@ -75,6 +90,8 @@ fi
 [ "${cfg_hide_oem_unlock}" = "1" ] && rprop_if ro.oem_unlock_supported 0
 
 update_date
-resetprop -c --force 2>/dev/null
+# Global resetprop commit — but NOT when the attestation layer owns props: a late
+# `-c --force` can flush/race KRINTEGRITY's just-set attestation properties.
+stack_props_owned || resetprop -c --force 2>/dev/null
 update_desc "Active ✅"
 ksufs_log "post-boot done"
