@@ -1,0 +1,80 @@
+#!/system/bin/sh
+# KriSUFS — late stage. Path/marker hiding that needs /sdcard mounted and apps'
+# data dirs present. shellcheck shell=sh disable=SC2154
+MODDIR=${0%/*}
+SUSFS=/data/adb/ksu/bin/susfs
+PERSIST=/data/adb/krisufs
+SD=/storage/emulated/0
+
+[ -f "${MODDIR}/utils.sh" ] && . "${MODDIR}/utils.sh"
+[ -f "${PERSIST}/config.sh" ] && . "${PERSIST}/config.sh"
+
+# wait for primary storage
+_n=0; until [ -e "${SD}/Android" ] || [ "${_n}" -ge 60 ]; do sleep 1; _n=$((_n+1)); done
+
+# re-apply property spoofing after boot (some props are re-set late by vendor init);
+# deferred to KRINTEGRITY when it is part of the stack.
+if stack_props_owned; then
+	ksufs_log "props: deferred to KRINTEGRITY"
+else
+	[ "${cfg_spoof_props}" = "1" ] && spoof_props
+	[ "${cfg_spoof_patch_os}" = "1" ] && spoof_patch_os
+	[ "${cfg_spoof_patch_vendor}" = "1" ] && spoof_patch_vendor
+fi
+
+# ---- remove the "..5.u.S" susfs marker + keep removing it -------------------
+rm -rf "${SD}/..5.u.S" "${SD}/Android/data/..5.u.S" "${SD}/Android/media/..5.u.S" "${SD}/Android/obb/..5.u.S" 2>/dev/null
+inotifyd "${MODDIR}/remove_markers.sh" "${SD}":n 2>/dev/null &
+
+# ---- hide KernelSU manager directories on /sdcard ---------------------------
+if [ "${cfg_hide_ksu_dirs}" = "1" ]; then
+	sh "${MODDIR}/remove_markers.sh"
+	for sub in data media obb; do
+		inotifyd "${MODDIR}/remove_markers.sh" "${SD}/Android/${sub}":n 2>/dev/null &
+	done
+fi
+
+# ---- hide /data/local/tmp entries ------------------------------------------
+if [ "${cfg_hide_tmp}" = "1" ]; then
+	for i in /data/local/tmp/*; do
+		[ -e "${i}" ] && sus_path_loop "${i}"
+	done
+fi
+
+# ---- hide non-standard /sdcard/Android entries (not data/media/obb) ----------
+if [ "${cfg_hide_sdcard}" = "1" ]; then
+	for i in "${SD}"/Android/*; do
+		case "${i##*/}" in data|media|obb) continue ;; esac
+		[ -e "${i}" ] && sus_path_loop "${i}"
+	done
+fi
+
+# ---- user custom lists ------------------------------------------------------
+_load() {   # <file> <fn>
+	[ -f "$1" ] || return 0
+	while IFS= read -r line || [ -n "${line}" ]; do
+		case "${line}" in ''|\#*|' '*) continue ;; esac
+		"$2" "${line}"
+	done <"$1"
+}
+_load "${PERSIST}/custom_sus_path.txt"      sus_path
+_load "${PERSIST}/custom_sus_path_loop.txt" sus_path_loop
+_load "${PERSIST}/custom_sus_map.txt"       sus_map
+_load "${PERSIST}/custom_kernel_umount.txt" kernel_umount
+[ -s "${PERSIST}/custom_kernel_umount.txt" ] && /data/adb/ksud kernel notify-module-mounted 2>/dev/null
+
+# ---- priority uid filter (optional) ----------------------------------------
+if [ "${cfg_uid_filter}" = "1" ] && [ -f /data/system/packages.list ]; then
+	pkgs=$(awk '$2 >= 10000 {p=p (p?",":"") $1} END{print p}' /data/system/packages.list)
+	[ -n "${pkgs}" ] && "${SUSFS}" set_priority_uid_filter "${pkgs}" 2>/dev/null
+fi
+
+# ---- small property tweaks --------------------------------------------------
+[ "${cfg_disable_child_restrict}" = "1" ] &&
+	resetprop -n persist.sys.fflag.override.settings_enable_monitor_phantom_procs false 2>/dev/null
+[ "${cfg_hide_oem_unlock}" = "1" ] && rprop_if ro.oem_unlock_supported 0
+
+update_date
+resetprop -c --force 2>/dev/null
+update_desc "Active ✅"
+ksufs_log "post-boot done"

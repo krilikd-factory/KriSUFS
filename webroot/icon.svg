@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="kg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3EE6B0"/>
+      <stop offset="1" stop-color="#0FBF8C"/>
+    </linearGradient>
+    <radialGradient id="ki" cx="32" cy="32" r="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe9a8"/>
+      <stop offset="1" stop-color="#c79a3a"/>
+    </radialGradient>
+  </defs>
+  <!-- providence triangle -->
+  <path d="M32 7 L57 52 H7 Z" stroke="url(#kg)" stroke-width="2.4" stroke-linejoin="round" opacity=".85"/>
+  <!-- rays -->
+  <g stroke="url(#kg)" stroke-width="2" stroke-linecap="round" opacity=".5">
+    <path d="M32 3 V-1 M46 8 L49 4 M18 8 L15 4"/>
+  </g>
+  <!-- eye almond -->
+  <path d="M15 34 C22 25 42 25 49 34 C42 43 22 43 15 34 Z" fill="#02130e" stroke="url(#kg)" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- iris + pupil -->
+  <circle cx="32" cy="34" r="7.2" fill="url(#ki)"/>
+  <circle cx="32" cy="34" r="3.1" fill="#02130e"/>
+  <circle cx="34" cy="32" r="1.1" fill="#ffffff" opacity=".9"/>
+</svg>

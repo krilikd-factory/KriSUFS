@@ -1,0 +1,56 @@
+name: Telegram deliver
+
+# On-demand: build the flashable zip from the chosen branch/tag and send it to a
+# Telegram chat, without cutting a GitHub release. Run it from the Actions tab
+# ("Run workflow" lets you pick the branch/tag).
+#
+# Target resolution for the "chat" field:
+#   - filled in  -> that chat (@group, numeric id, or -100… channel)
+#   - left blank -> your DM via the TELEGRAM_PRIVATE_CHAT secret, if set,
+#                   otherwise the group (TELEGRAM_CHAT_ID).
+#
+# Token comes from the org secret TELEGRAM_BOT_TOKEN. To receive a DM, send the
+# bot /start once first.
+
+on:
+  workflow_dispatch:
+    inputs:
+      chat:
+        description: 'Target chat (blank = your DM via TELEGRAM_PRIVATE_CHAT, else the group)'
+        required: false
+        default: ''
+      topic:
+        description: 'Forum topic id (optional, groups only)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    env:
+      TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TG_CHAT: ${{ github.event.inputs.chat != '' && github.event.inputs.chat || (secrets.TELEGRAM_PRIVATE_CHAT != '' && secrets.TELEGRAM_PRIVATE_CHAT || secrets.TELEGRAM_CHAT_ID) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: v
+        run: echo "ver=$(sed -n 's/^version=//p' module.prop | head -1)" >> "$GITHUB_OUTPUT"
+
+      - name: Build flashable zip
+        run: |
+          chmod +x scripts/build-zip.sh
+          scripts/build-zip.sh "KriSUFS-${{ steps.v.outputs.ver }}.zip"
+
+      - name: Send to Telegram
+        if: ${{ env.TG_TOKEN != '' && env.TG_CHAT != '' }}
+        env:
+          TG_TOPIC: ${{ github.event.inputs.topic }}
+        run: python3 .github/scripts/tg_send.py "KriSUFS-${{ steps.v.outputs.ver }}.zip" "${{ steps.v.outputs.ver }}"
+
+      - name: Nothing to send
+        if: ${{ env.TG_TOKEN == '' || env.TG_CHAT == '' }}
+        run: echo "::warning::Nothing sent — missing TELEGRAM_BOT_TOKEN, or no chat (set TELEGRAM_PRIVATE_CHAT / TELEGRAM_CHAT_ID or fill the chat field)"
