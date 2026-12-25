@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/readme-banner.svg" alt="KriSUFS — susfs · root-hide · the all-seeing ward" width="100%">
+</p>
+
 <p align="center"><strong>👁 KriSUFS — the warded eye</strong></p>
 <p align="center">Lean SUSFS root-hiding for KernelSU. The essentials only, driven by a masonic WebUI. Part of the KRILIKD stack.</p>
 
