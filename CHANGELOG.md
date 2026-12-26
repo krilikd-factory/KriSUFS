@@ -1,5 +1,26 @@
 # KriSUFS — Changelog
 
+## v0.1.3
+
+WebUI redesign in the KRILIKD house style, plus a system status-bar fix.
+
+### Added
+- Masonic creed on the status page — an all-seeing eye in a radiant triangle beside the motto
+  «Око Великого Архитектора бдит — KriSUFS наблюдает» (RU/EN), with a live animated eye.
+
+### Changed
+- Bottom navigation reworked in the AutoSystemBoost style: a sliding pill indicator and
+  duotone icons that fill on the active tab, keeping KriSUFS's blur/translucency.
+- Header brand mark redrawn as a finished eye seal (gradient iris, gold rim, masonic rays).
+- `module.prop` in the house style (bold name with a leading dash, Dima_Krylov author,
+  terse live-status description).
+
+### Fixed
+- The header no longer collides with the system status bar. Edge-to-edge is requested (so the
+  bar takes the app background instead of a grey strip), and the top inset is floored
+  (`max(env(safe-area-inset-top), 36px)`) so managers that report a zero inset still clear the
+  status bar, while notch/punch-hole devices keep their real inset.
+
 ## v0.1.2
 
 Boot-stage robustness pass. The late stage no longer couples the storage-independent
