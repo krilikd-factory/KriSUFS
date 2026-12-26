@@ -5,7 +5,7 @@
 ## 🇬🇧 English
 
 **Before you start.** For anything larger than a typo, open an
-[issue](https://github.com/krilikd-factory/KriSUFS/issues/new/choose) or write in the
+[issue](https://github.com/krilikd-factory/KriSUSFS/issues/new/choose) or write in the
 [Offers topic](https://t.me/KRILIKD/51) first. Bugs follow [SUPPORT.md](SUPPORT.md).
 
 **A pull request.**
@@ -13,11 +13,11 @@
 - One topic per pull request; target `main`.
 - Describe what changes for the user and how you checked it on a phone (model, firmware, root
   manager, kernel / SUSFS version), or say that it was not run on a phone.
-- KriSUFS changes only what it can prove: check that a command/feature exists before using it,
+- KriSUSFS changes only what it can prove: check that a command/feature exists before using it,
   fall back or no-op when it does not (e.g. `add_sus_mount` is capability-gated), and never
   `sus_path` an OEM file to hide a mount — that breaks the file and leaves the line. Report
   *unknown* instead of guessing.
-- Keep one owner per surface: KriSUFS owns `uname` and global mount/path/trace hiding, and
+- Keep one owner per surface: KriSUSFS owns `uname` and global mount/path/trace hiding, and
   **defers all property spoofing to KRINTEGRITY** when a property owner is present. Do not add a
   second writer of a property.
 - Do not patch or downgrade the bundled SUSFS CLI; restore it only when missing, upgrade in place
@@ -39,7 +39,7 @@ The bundled SUSFS CLI keeps its own GPL-2.0 license — see [THIRD_PARTY_NOTICES
 ## 🇷🇺 Русский
 
 **Прежде чем начать.** Для всего, что больше опечатки, сначала откройте
-[задачу](https://github.com/krilikd-factory/KriSUFS/issues/new/choose) или напишите в тему
+[задачу](https://github.com/krilikd-factory/KriSUSFS/issues/new/choose) или напишите в тему
 [Offers/Предложения](https://t.me/KRILIKD/51). Ошибки — по [SUPPORT.md](SUPPORT.md).
 
 **Pull request.**
@@ -47,10 +47,10 @@ The bundled SUSFS CLI keeps its own GPL-2.0 license — see [THIRD_PARTY_NOTICES
 - Одна тема на один pull request, в ветку `main`.
 - Опишите, что меняется для пользователя и как проверено на телефоне (модель, прошивка,
   root-менеджер, версия ядра / SUSFS), или что на телефоне не запускалось.
-- KriSUFS меняет только то, что может доказать: проверяйте наличие команды/функции перед
+- KriSUSFS меняет только то, что может доказать: проверяйте наличие команды/функции перед
   использованием, падайте в no-op, когда её нет (`add_sus_mount` — capability-gated), и никогда
   не прячьте mount через `sus_path` по файлу OEM — это ломает файл и оставляет строку.
-- Один владелец на поверхность: KriSUFS владеет `uname` и глобальным скрытием mount/path/trace и
+- Один владелец на поверхность: KriSUSFS владеет `uname` и глобальным скрытием mount/path/trace и
   **отдаёт все свойства KRINTEGRITY**, когда владелец свойств присутствует.
 - CLI SUSFS не патчить и не понижать: восстанавливать только при отсутствии, обновлять на месте
   только ради `add_sus_mount`.

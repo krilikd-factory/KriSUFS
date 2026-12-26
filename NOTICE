@@ -1,7 +1,7 @@
-KriSUFS
-Copyright (C) 2026 krilikd (https://github.com/krilikd) and KriSUFS contributors
+KriSUSFS
+Copyright (C) 2026 krilikd (https://github.com/krilikd) and KriSUSFS contributors
 
-KriSUFS is a lean userspace control module for SUSFS root-hiding on KernelSU. Its own code
+KriSUSFS is a lean userspace control module for SUSFS root-hiding on KernelSU. Its own code
 (boot scripts, WebUI, installer, packaging) is free software under the GNU General Public
 License v3.0 (see LICENSE). It authors no kernel or attestation logic of its own: it drives
 the SUSFS kernel feature through the SUSFS userspace CLI.
@@ -11,15 +11,15 @@ Based on / drives
   KernelSU   https://github.com/tiann/KernelSU       tiann & forks        GPL-3.0
 
 The SUSFS userspace CLI bundled as tools/susfs is redistributed unmodified under its own
-license (GPL-2.0) and must match the device's SUSFS kernel version; KriSUFS only calls it.
+license (GPL-2.0) and must match the device's SUSFS kernel version; KriSUSFS only calls it.
 See THIRD_PARTY_NOTICES.md and CREDITS.md.
 
-KriSUFS by krilikd since 2026: the trimmed boot scripts and defaults, the capability-aware
+KriSUSFS by krilikd since 2026: the trimmed boot scripts and defaults, the capability-aware
 mount/map/path hiding, the KMI-consistent uname cache, the stack property-deferral
 (stack_props_owned), the masonic WebUI and the other changes listed in CHANGELOG.md.
 
 Names and logos. As an additional term under section 7(e) of the GPL-3.0 for the material
-added in this repository, the license grants no right to use the names KriSUFS, KRILIKD or
+added in this repository, the license grants no right to use the names KriSUSFS, KRILIKD or
 KRILIKD FACTORY, or their logos and banners, for a modified version. A modified version must
 not be presented as an official build or use these names as its own name; it may say
 truthfully that it is based on this project. The code itself stays free under the GPL.

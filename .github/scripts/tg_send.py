@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Post the KriSUFS flashable zip to Telegram (a group, a forum topic, or a
+"""Post the KriSUSFS flashable zip to Telegram (a group, a forum topic, or a
 private chat). Runs on the GitHub Actions runner, where the network is open — this
-is how KriSUFS publishes to Telegram, since the cloud build sandbox cannot.
+is how KriSUSFS publishes to Telegram, since the cloud build sandbox cannot.
 
 A Telegram error warns but never fails the workflow. Nothing is sent without a token.
 
@@ -40,7 +40,7 @@ def main():
 
     v = html.escape(ver)
     caption = (
-        "\U0001F511 <b>KriSUFS " + v + "</b>\n"
+        "\U0001F511 <b>KriSUSFS " + v + "</b>\n"
         "Play Integrity \u00b7 TEE \u00b7 root-hide \u2014 \u0432\u0441\u0451 \u0432 \u043e\u0434\u043d\u043e\u043c \u043c\u043e\u0434\u0443\u043b\u0435.\n\n"
         "\u041f\u0440\u043e\u0448\u0438\u0442\u044c \u0432 KernelSU / APatch / Magisk \u2192 \u0440\u0435\u0431\u0443\u0442 \u2192 \u00ab\u041e\u0441\u0432\u044f\u0442\u0438\u0442\u044c \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u043e\u00bb."
     )

@@ -1,10 +1,10 @@
 #!/system/bin/sh
-# KriSUFS — boot-completed stage. Flip the KernelSU features (they are only
+# KriSUSFS — boot-completed stage. Flip the KernelSU features (they are only
 # honoured once ksud is up) and launch the late path-hiding pass.
 # shellcheck shell=sh disable=SC2154
 MODDIR=${0%/*}
 KSUD=/data/adb/ksud
-PERSIST=/data/adb/krisufs
+PERSIST=/data/adb/krisusfs
 
 [ -f "${MODDIR}/utils.sh" ] && . "${MODDIR}/utils.sh"
 [ -f "${PERSIST}/config.sh" ] && . "${PERSIST}/config.sh"

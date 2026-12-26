@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build a flashable KriSUFS zip from the repo root (the root IS the module).
+# Build a flashable KriSUSFS zip from the repo root (the root IS the module).
 # Usage: scripts/build-zip.sh [output.zip]
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 VER="$(sed -n 's/^version=//p' module.prop | head -1)"
-OUT="${1:-KriSUFS-${VER}.zip}"
+OUT="${1:-KriSUSFS-${VER}.zip}"
 OUT="$(cd "$(dirname "$OUT")" 2>/dev/null && pwd)/$(basename "$OUT")" || OUT="$ROOT/$OUT"
 
 [ -f META-INF/com/google/android/update-binary ] || { echo "! missing update-binary" >&2; exit 1; }

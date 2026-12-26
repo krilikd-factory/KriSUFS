@@ -1,11 +1,11 @@
 #!/system/bin/sh
-# KriSUFS shared helpers. Sourced by customize.sh and the boot scripts.
+# KriSUSFS shared helpers. Sourced by customize.sh and the boot scripts.
 # shellcheck shell=sh disable=SC2034,SC2154
 PATH=/data/adb/ksu/bin:$PATH
 KSUD=/data/adb/ksud
 MODULES_DIR=/data/adb/modules
 SUSFS=/data/adb/ksu/bin/susfs
-PERSIST=/data/adb/krisufs
+PERSIST=/data/adb/krisusfs
 DEST_BIN=/data/adb/ksu/bin
 
 ksufs_log() {
@@ -31,11 +31,11 @@ susfs_supports() {
 }
 
 # --- KRILIKD stack coordination ----------------------------------------------
-# KriSUFS is one piece of the stack (KRILIKD kernel + KriZygisk + ASB +
+# KriSUSFS is one piece of the stack (KRILIKD kernel + KriZygisk + ASB +
 # KRINTEGRITY). Android property / security-patch spoofing is the attestation
 # layer's job. When that layer is installed and enabled we DEFER all prop
 # spoofing to it, so two modules never fight over the same resetprop. Standalone,
-# KriSUFS still does its own, so it is useful on its own too.
+# KriSUSFS still does its own, so it is useful on its own too.
 #   The attestation layer = KRINTEGRITY (or its upstream parts that OWN boot /
 #   build properties: specter, playintegrityfork). tricky_store is NOT counted:
 #   it handles keystore/TEE attestation, not system properties.
@@ -68,7 +68,7 @@ asb_enabled() {
 # MATCHES /proc/version's KMI (a mismatched sublevel is itself a detector trigger),
 # and keep it STABLE across reboots (per-boot randomisation defeats caches and
 # "install & forget"). set_uname cannot rewrite /proc/version, so its localversion
-# token stays — that is a kernel-build concern, not KriSUFS's.
+# token stays — that is a kernel-build concern, not KriSUSFS's.
 ensure_uname_cache() {
 	_kver=$(awk '{print $3}' /proc/version 2>/dev/null | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
 	[ -n "${_kver}" ] || return 0

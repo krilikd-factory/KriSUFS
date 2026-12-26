@@ -1,10 +1,10 @@
 "use strict";
-/* KriSUFS WebUI — lean SUSFS control plane in the KRILIKD house style. */
+/* KriSUSFS WebUI — lean SUSFS control plane in the KRILIKD house style. */
 (function () {
   var exec = window.__ksu_exec;
-  var CFG = "/data/adb/krisufs/config.sh";
+  var CFG = "/data/adb/krisusfs/config.sh";
   var SUSFS = "/data/adb/ksu/bin/susfs";
-  var PERSIST = "/data/adb/krisufs";
+  var PERSIST = "/data/adb/krisusfs";
   var $ = function (id) { return document.getElementById(id); };
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
 
@@ -15,7 +15,7 @@
   var LANGS = { ru: "Русский", en: "English" };
   var I = {
     ru: {
-      brand_sub: "Всевидящий страж", motto: "Око Великого Архитектора бдит — KriSUFS наблюдает", loading: "Чтение состояния…",
+      brand_sub: "Всевидящий страж", motto: "Око Великого Архитектора бдит — KriSUSFS наблюдает", loading: "Чтение состояния…",
       v_active: "ЗАЩИТА АКТИВНА", v_partial: "ЧАСТИЧНО", v_off: "НЕ РАБОТАЕТ",
       d_active: "SUSFS подключён, ядро скрыто", d_partial: "SUSFS отвечает, но не все фичи включены",
       d_off: "Ядро без поддержки SUSFS или модуль не активен",
@@ -57,7 +57,7 @@
       t_debug_log: "Отладочный лог", s_debug_log: "susfs enable_log + logs.txt"
     },
     en: {
-      brand_sub: "All-Seeing Ward", motto: "The Great Architect's Eye is vigilant — KriSUFS watches", loading: "Reading state…",
+      brand_sub: "All-Seeing Ward", motto: "The Great Architect's Eye is vigilant — KriSUSFS watches", loading: "Reading state…",
       v_active: "WARD ACTIVE", v_partial: "PARTIAL", v_off: "NOT WORKING",
       d_active: "SUSFS attached, kernel hidden", d_partial: "SUSFS responds but not all features are on",
       d_off: "Kernel lacks SUSFS or the module is inactive",
@@ -99,7 +99,7 @@
       t_debug_log: "Debug log", s_debug_log: "susfs enable_log + logs.txt"
     }
   };
-  var lang = localStorage.getItem("krisufs_lang") || "ru";
+  var lang = localStorage.getItem("krisusfs_lang") || localStorage.getItem("krisufs_lang") || "ru"; // krisufs_*: the former name
   function t(k) { return (I[lang] && I[lang][k]) || (I.en[k]) || k; }
   function applyI18n() {
     document.documentElement.lang = lang;
@@ -187,7 +187,7 @@
       "echo \"@lock=$(getprop ro.boot.flash.locked 2>/dev/null)\"; " +
       "echo \"@marker=$([ -e /storage/emulated/0/..5.u.S ] && echo leak || echo clean)\"; " +
       "echo \"@krint=$([ -d /data/adb/modules/krintegrity ] && [ ! -f /data/adb/modules/krintegrity/disable ] && echo 1 || echo 0)\"; " +
-      "(. /data/adb/modules/krisufs/utils.sh; echo \"@umown=$(feature_owner kernel_umount)\"; " +
+      "(. /data/adb/modules/krisusfs/utils.sh; echo \"@umown=$(feature_owner kernel_umount)\"; " +
       "asb_enabled && echo @asb=AutoSystemBoost) 2>/dev/null";
     out(probe).then(function (txt) { renderState(parseAt(txt)); });
 
@@ -195,7 +195,7 @@
     out("grep -v '^#' " + PERSIST + "/custom_sus_path.txt 2>/dev/null").then(function (x) { $("ta-path").value = x; });
     out("grep -v '^#' " + PERSIST + "/custom_sus_map.txt 2>/dev/null").then(function (x) { $("ta-map").value = x; });
     out("grep -v '^#' " + PERSIST + "/custom_kernel_umount.txt 2>/dev/null").then(function (x) { $("ta-umount").value = x; });
-    out("grep -m1 '^version=' /data/adb/modules/krisufs/module.prop 2>/dev/null | cut -d= -f2").then(function (v) {
+    out("grep -m1 '^version=' /data/adb/modules/krisusfs/module.prop 2>/dev/null | cut -d= -f2").then(function (v) {
       $("ab-ver").textContent = v || "—"; $("brand-ver").textContent = t("brand_sub");
     });
   }
@@ -266,7 +266,7 @@
   }
   function writeList(file, textareaId) {
     var lines = $(textareaId).value.replace(/\r/g, "").replace(/'/g, "");
-    var cmd = "cat > " + PERSIST + "/" + file + " <<'KRISUFS_EOF'\n" + lines + "\nKRISUFS_EOF";
+    var cmd = "cat > " + PERSIST + "/" + file + " <<'KRISUSFS_EOF'\n" + lines + "\nKRISUSFS_EOF";
     return sh(cmd);
   }
   function saveLists() {
@@ -311,7 +311,7 @@
     $("theme-ico").setAttribute("href", THEME_ICO[th]);
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute("content", BAR[th] || "#000000");
-    localStorage.setItem("krisufs_theme", th);
+    localStorage.setItem("krisusfs_theme", th);
   }
   function buildLangMenu() {
     var m = $("lang-menu"); m.innerHTML = "";
@@ -320,7 +320,7 @@
       b.textContent = LANGS[code]; b.setAttribute("role", "menuitem");
       if (code === lang) b.setAttribute("aria-current", "true");
       b.addEventListener("click", function () {
-        lang = code; localStorage.setItem("krisufs_lang", code);
+        lang = code; localStorage.setItem("krisusfs_lang", code);
         m.classList.remove("open"); applyI18n(); buildToggles(); paintSwitches(); loadState();
       });
       m.appendChild(b);
@@ -328,7 +328,7 @@
   }
 
   function init() {
-    applyTheme(localStorage.getItem("krisufs_theme") || "dark");
+    applyTheme(localStorage.getItem("krisusfs_theme") || localStorage.getItem("krisufs_theme") || "dark");
     applyI18n(); buildLangMenu(); buildToggles();
 
     $("btn-theme").addEventListener("click", function () {

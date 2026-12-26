@@ -1,12 +1,12 @@
-# KriSUFS configuration — sourced by the boot scripts and edited by the WebUI.
+# KriSUSFS configuration — sourced by the boot scripts and edited by the WebUI.
 # 1 = on, 0 = off. Keep it lean: these are the toggles that actually move the
 # needle for KernelSU + SUSFS root hiding. shellcheck shell=sh disable=SC2034
 #
 # DESIGN — best lightness<->hiding ratio:
-#   KriSUFS is tuned for KernelSU "Umount modules" = OFF (the lightest setting:
+#   KriSUSFS is tuned for KernelSU "Umount modules" = OFF (the lightest setting:
 #   no per-app umount storm on every app launch, modules stay functional). It
 #   hides SURGICALLY through SUSFS instead — near-zero runtime cost. Keep the
-#   KSU manager's "Umount modules" OFF and "Kernel umount" ON; KriSUFS does the
+#   KSU manager's "Umount modules" OFF and "Kernel umount" ON; KriSUSFS does the
 #   rest. (Complete module-MOUNT hiding under umount-OFF uses susfs add_sus_mount
 #   when the installed susfs CLI exposes it — see cfg_hide_module_mounts.)
 
@@ -54,7 +54,7 @@ cfg_uid_filter=0            # susfs: priority uid filter for all apps (uid>=1000
 cfg_custom_uname=0          # use the two values below instead of auto uname
 cfg_uname_release=default
 cfg_uname_version=default
-cfg_debug_log=0            # write susfs enable_log + KriSUFS logs.txt
+cfg_debug_log=0            # write susfs enable_log + KriSUSFS logs.txt
 
 # ---- caches (filled automatically; do not edit) ----------------------------
 CFG_YEAR=''

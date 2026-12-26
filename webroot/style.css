@@ -1,4 +1,4 @@
-/* KriSUFS WebUI — masonic control plane for SUSFS
+/* KriSUSFS WebUI — masonic control plane for SUSFS
  * House visual language: AutoSystemBoost / KriZygisk / KRINTEGRITY
  * (emerald + AMOLED) with a masonic layer (gold hairlines, the all-seeing eye).
  * Three themes: dark (AMOLED, default), light, glass. No external fonts needed. */
@@ -235,7 +235,7 @@ html[data-theme="light"] .creed-pupil{fill:#fff}
 .area{min-height:120px;resize:vertical;white-space:pre;overflow-wrap:normal;line-height:1.6}
 .input:focus,.area:focus{outline:2px solid var(--accent);outline-offset:1px}
 
-/* ===================== TABBAR (ASB-style sliding indicator + duotone icons; KriSUFS blur kept) ===================== */
+/* ===================== TABBAR (ASB-style sliding indicator + duotone icons; KriSUSFS blur kept) ===================== */
 .tabbar{
   position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:40;
   width:min(var(--maxw),calc(100vw - 28px));display:flex;align-items:stretch;padding:0 4px;border-radius:30px;overflow:hidden;

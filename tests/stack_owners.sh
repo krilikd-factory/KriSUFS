@@ -8,14 +8,14 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL stack owners: $*" >&2; exit 1; }
 
 M="$T/adb/modules"; B="$T/adb/ksu/bin"
-mkdir -p "$M/krisufs" "$B" "$T/adb/krisufs" "$T/sd/Android"
+mkdir -p "$M/krisusfs" "$B" "$T/adb/krisusfs" "$T/sd/Android"
 for f in utils.sh boot-completed.sh post-boot.sh; do
   sed -e "s#/data/adb#$T/adb#g" -e "s#/data/local#$T/local#g" -e "s#/storage/emulated/0#$T/sd#g" \
-    "$ROOT/$f" > "$M/krisufs/$f"
+    "$ROOT/$f" > "$M/krisusfs/$f"
 done
-mv "$M/krisufs/post-boot.sh" "$M/krisufs/late.sh"
-: > "$M/krisufs/post-boot.sh"
-sed -e 's/^cfg_debug_log=.*/cfg_debug_log=1/' "$ROOT/config.sh" > "$T/adb/krisufs/config.sh"
+mv "$M/krisusfs/post-boot.sh" "$M/krisusfs/late.sh"
+: > "$M/krisusfs/post-boot.sh"
+sed -e 's/^cfg_debug_log=.*/cfg_debug_log=1/' "$ROOT/config.sh" > "$T/adb/krisusfs/config.sh"
 # Every stub writes its name and arguments to the same list.
 for c in susfs logcat resetprop inotifyd; do printf '#!/bin/sh\necho "%s $*" >> "%s/calls"\n' "$c" "$T" > "$B/$c"; done
 printf '#!/bin/sh\necho "ksud $*" >> "%s/calls"\n' "$T" > "$T/adb/ksud"
@@ -26,13 +26,13 @@ module() { # <id> <managedFeatures or nothing>
   mkdir -p "$M/$1"
   { echo "id=$1"; [ -z "${2:-}" ] || echo "managedFeatures=$2"; } > "$M/$1/module.prop"
 }
-set_cfg() { sed -i "s/^$1=[^ ]*/$1=$2/" "$T/adb/krisufs/config.sh"; }
-boot_completed() { : > "$T/calls"; : > "$T/adb/krisufs/logs.txt"; sh "$M/krisufs/boot-completed.sh"; wait; }
-late_stage() { : > "$T/calls"; sh "$M/krisufs/late.sh"; }
+set_cfg() { sed -i "s/^$1=[^ ]*/$1=$2/" "$T/adb/krisusfs/config.sh"; }
+boot_completed() { : > "$T/calls"; : > "$T/adb/krisusfs/logs.txt"; sh "$M/krisusfs/boot-completed.sh"; wait; }
+late_stage() { : > "$T/calls"; sh "$M/krisusfs/late.sh"; }
 called() { grep -qxF -- "$1" "$T/calls"; }
 
 # ---- kernel_umount belongs to the module that declares it ----
-module krisufs; module other su_compat,kernel_umount_extra
+module krisusfs; module other su_compat,kernel_umount_extra
 set_cfg cfg_kernel_umount 0
 boot_completed
 called 'ksud feature set kernel_umount 0' || fail "without an owner the switch is not applied"
@@ -41,7 +41,7 @@ for v in kernel_umount su_compat,kernel_umount 'avc_spoof, kernel_umount'; do
   boot_completed
   grep -q 'feature set kernel_umount' "$T/calls" && fail "kernel_umount was written over its owner ($v)"
   called 'ksud feature set su_compat 1' || fail "the other features were dropped as well"
-  grep -q 'owned by krizygisk' "$T/adb/krisufs/logs.txt" || fail "the log does not name the owner"
+  grep -q 'owned by krizygisk' "$T/adb/krisusfs/logs.txt" || fail "the log does not name the owner"
 done
 for f in disable remove; do
   : > "$M/krizygisk/$f"
@@ -50,7 +50,7 @@ for f in disable remove; do
   rm -f "$M/krizygisk/$f"
 done
 
-# ---- the logcat size stays with KriSUFS: logd takes none from the property AutoSystemBoost sets ----
+# ---- the logcat size stays with KriSUSFS: logd takes none from the property AutoSystemBoost sets ----
 boot_completed
 called 'logcat -G 256K' || fail "without AutoSystemBoost the log is not resized"
 module AutoSystemBoost

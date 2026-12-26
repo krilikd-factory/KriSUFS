@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# KriSUFS — late stage, launched in the background from boot-completed.sh.
+# KriSUSFS — late stage, launched in the background from boot-completed.sh.
 # Two parts, on purpose:
 #   Part 1 needs nothing from /sdcard and runs AT ONCE, so /data/adb and the other
 #     storage-independent root tells are hidden the moment ksud is up.
@@ -10,7 +10,7 @@
 # shellcheck shell=sh disable=SC2154
 MODDIR=${0%/*}
 SUSFS=/data/adb/ksu/bin/susfs
-PERSIST=/data/adb/krisufs
+PERSIST=/data/adb/krisusfs
 SD=/storage/emulated/0
 
 [ -f "${MODDIR}/utils.sh" ] && . "${MODDIR}/utils.sh"

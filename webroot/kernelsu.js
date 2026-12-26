@@ -84,7 +84,7 @@ async function exec(command, options) {
   }
 }
 
-window.KriSUFSWebUi = {
+window.KriSUSFSWebUi = {
   exec,
 };
 

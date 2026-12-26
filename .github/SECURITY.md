@@ -4,15 +4,15 @@
 
 ## 🇬🇧 English
 
-KriSUFS runs as root on the phone and drives the SUSFS kernel feature that hides mounts, paths
+KriSUSFS runs as root on the phone and drives the SUSFS kernel feature that hides mounts, paths
 and kernel traces. A flaw that lets an app, a file, a module or a setting reach root or another
-app's data through KriSUFS (its data directory `/data/adb/krisufs`, its WebUI, the bundled SUSFS
-CLI), that makes a hidden path or mount reappear to an untrusted app in a way KriSUFS caused, or
+app's data through KriSUSFS (its data directory `/data/adb/krisusfs`, its WebUI, the bundled SUSFS
+CLI), that makes a hidden path or mount reappear to an untrusted app in a way KriSUSFS caused, or
 that leaks private data from the phone, is a vulnerability.
 
 **How to report.** Privately, on this repository's **Security** tab → **Report a vulnerability**
-([direct link](https://github.com/krilikd-factory/KriSUFS/security/advisories/new)). Only the
-maintainer sees the report. Describe what can be done, on which KriSUFS version, kernel / SUSFS
+([direct link](https://github.com/krilikd-factory/KriSUSFS/security/advisories/new)). Only the
+maintainer sees the report. Describe what can be done, on which KriSUSFS version, kernel / SUSFS
 version, root manager and phone, and the steps to reproduce it.
 
 - Do not open a public issue and do not post details in the Telegram group.
@@ -37,15 +37,15 @@ The other KRILIKD projects have their own Security tabs:
 
 ## 🇷🇺 Русский
 
-KriSUFS работает на телефоне с правами root и ведёт функцию ядра SUSFS, которая прячет mount'ы,
+KriSUSFS работает на телефоне с правами root и ведёт функцию ядра SUSFS, которая прячет mount'ы,
 пути и следы ядра. Уязвимость — это ошибка, через которую приложение, файл, модуль или настройка
-получает root или доступ к чужим данным через KriSUFS (его папку `/data/adb/krisufs`, WebUI,
+получает root или доступ к чужим данным через KriSUSFS (его папку `/data/adb/krisusfs`, WebUI,
 встроенный CLI SUSFS), через которую скрытый путь или mount снова становится виден недоверенному
-приложению по вине KriSUFS, или через которую утекают личные данные с телефона.
+приложению по вине KriSUSFS, или через которую утекают личные данные с телефона.
 
 **Как сообщить.** Приватно: вкладка **Security** этого репозитория → **Report a vulnerability**
-([прямая ссылка](https://github.com/krilikd-factory/KriSUFS/security/advisories/new)). Отчёт видит
-только разработчик. Опишите, что можно сделать, на какой версии KriSUFS, ядра / SUSFS,
+([прямая ссылка](https://github.com/krilikd-factory/KriSUSFS/security/advisories/new)). Отчёт видит
+только разработчик. Опишите, что можно сделать, на какой версии KriSUSFS, ядра / SUSFS,
 root-менеджере и телефоне, и шаги для повторения.
 
 - Не открывайте публичную задачу и не пишите подробности в группе Telegram.

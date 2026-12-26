@@ -1,13 +1,13 @@
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/🇬🇧%20English-16a34a?style=flat-square" alt="English"></a>
-  <a href="https://github.com/krilikd-factory/KriSUFS"><img src="https://img.shields.io/badge/🇷🇺%20Русский%20·%20скоро-1f2937?style=flat-square" alt="Русский (soon)"></a>
+  <a href="https://github.com/krilikd-factory/KriSUSFS"><img src="https://img.shields.io/badge/🇷🇺%20Русский%20·%20скоро-1f2937?style=flat-square" alt="Русский (soon)"></a>
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme-cover.svg" alt="KriSUFS — SUSFS root hiding for KernelSU, the all-seeing ward. One system with KRILIKD Kernel, KriZygisk, KRINTEGRITY and AutoSystemBoost" width="100%" align="top"><br><a href="https://github.com/krilikd-factory/KRILIKD-KERNEL"><img src="docs/assets/readme-stack-1.svg" alt="KRILIKD Kernel" width="20%" align="top"></a><a href="https://github.com/krilikd-factory/KriSUFS"><img src="docs/assets/readme-stack-2.svg" alt="KriSUFS" width="20%" align="top"></a><a href="https://github.com/krilikd-factory/KriZygisk"><img src="docs/assets/readme-stack-3.svg" alt="KriZygisk" width="20%" align="top"></a><a href="https://github.com/krilikd-factory/KRINTEGRITY"><img src="docs/assets/readme-stack-4.svg" alt="KRINTEGRITY" width="20%" align="top"></a><a href="https://github.com/krilikd-factory/AutoSystemBoost"><img src="docs/assets/readme-stack-5.svg" alt="AutoSystemBoost" width="20%" align="top"></a>
+  <img src="docs/assets/readme-cover.svg" alt="KriSUSFS — SUSFS root hiding for KernelSU, the all-seeing ward. One system with KRILIKD Kernel, KriZygisk, KRINTEGRITY and AutoSystemBoost" width="100%" align="top"><br><a href="https://github.com/krilikd-factory/KRILIKD-KERNEL"><img src="docs/assets/readme-stack-1.svg" alt="KRILIKD Kernel" width="20%" align="top"></a><a href="https://github.com/krilikd-factory/KriSUSFS"><img src="docs/assets/readme-stack-2.svg" alt="KriSUSFS" width="20%" align="top"></a><a href="https://github.com/krilikd-factory/KriZygisk"><img src="docs/assets/readme-stack-3.svg" alt="KriZygisk" width="20%" align="top"></a><a href="https://github.com/krilikd-factory/KRINTEGRITY"><img src="docs/assets/readme-stack-4.svg" alt="KRINTEGRITY" width="20%" align="top"></a><a href="https://github.com/krilikd-factory/AutoSystemBoost"><img src="docs/assets/readme-stack-5.svg" alt="AutoSystemBoost" width="20%" align="top"></a>
 </p>
 
-<p align="center"><strong>👁 KriSUFS — the warded eye.</strong></p>
+<p align="center"><strong>👁 KriSUSFS — the warded eye.</strong></p>
 <p align="center">Lean SUSFS root-hiding for KernelSU — the essentials only, driven by a masonic WebUI. Part of the KRILIKD stack.</p>
 
 <p align="center">
@@ -18,8 +18,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/krilikd-factory/KriSUFS/releases/latest"><img src="https://img.shields.io/github/v/release/krilikd-factory/KriSUFS?style=for-the-badge&logo=github&label=Release&color=16a34a" alt="Latest release"></a>
-  <a href="https://github.com/krilikd-factory/KriSUFS/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/krilikd-factory/KriSUFS/ci.yml?branch=main&style=for-the-badge&logo=github&label=CI" alt="CI"></a>
+  <a href="https://github.com/krilikd-factory/KriSUSFS/releases/latest"><img src="https://img.shields.io/github/v/release/krilikd-factory/KriSUSFS?style=for-the-badge&logo=github&label=Release&color=16a34a" alt="Latest release"></a>
+  <a href="https://github.com/krilikd-factory/KriSUSFS/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/krilikd-factory/KriSUSFS/ci.yml?branch=main&style=for-the-badge&logo=github&label=CI" alt="CI"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/📝_Changelog-334155?style=for-the-badge" alt="Changelog"></a>
   <a href="https://t.me/KRILIKD"><img src="https://img.shields.io/badge/Telegram-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram"></a>
 </p>
@@ -28,19 +28,19 @@
 
 ## 🧩 One stack, one ecosystem
 
-KriSUFS is the **mount/trace-hiding** companion of the KRILIKD stack. The five projects are built as one system — one owner per surface, no two modules writing the same property, mount or node:
+KriSUSFS is the **mount/trace-hiding** companion of the KRILIKD stack. The five projects are built as one system — one owner per surface, no two modules writing the same property, mount or node:
 
 | Project | Role in the stack |
 |:---|:---|
-| [⚛️ KRILIKD‑KERNEL](https://github.com/krilikd-factory/KRILIKD-KERNEL) | GKI kernel: KernelSU‑Next + SUSFS + NoMount, exec gate, caps telemetry. **Ships the SUSFS kernel + CLI KriSUFS drives.** |
-| **👁 KriSUFS** *(this repo)* | **Owns `uname` and global SUSFS mount/path/trace hiding.** |
+| [⚛️ KRILIKD‑KERNEL](https://github.com/krilikd-factory/KRILIKD-KERNEL) | GKI kernel: KernelSU‑Next + SUSFS + NoMount, exec gate, caps telemetry. **Ships the SUSFS kernel + CLI KriSUSFS drives.** |
+| **👁 KriSUSFS** *(this repo)* | **Owns `uname` and global SUSFS mount/path/trace hiding.** |
 | [🧬 KriZygisk](https://github.com/krilikd-factory/KriZygisk) | The single Zygisk engine; per‑app OEM‑bind detach. |
 | [🔑 KRINTEGRITY](https://github.com/krilikd-factory/KRINTEGRITY) | Attestation: Play Integrity, keystore/TEE, **owns the properties**. |
 | [🛸 AutoSystemBoost](https://github.com/krilikd-factory/AutoSystemBoost) | Performance / power / network policy layer. |
 
-> **Stays in its lane.** KriSUFS does kernel‑level hiding; KRINTEGRITY does attestation. When KRINTEGRITY (or an upstream property owner) is present, KriSUFS **defers all property spoofing to it** and never double‑sets a prop — see `utils.sh` `stack_props_owned()`. The same goes for the kernel umount switch: a module that declares it in `managedFeatures` (KriZygisk does) keeps it, and AutoSystemBoost keeps the phantom‑process limit. The WebUI says so.
+> **Stays in its lane.** KriSUSFS does kernel‑level hiding; KRINTEGRITY does attestation. When KRINTEGRITY (or an upstream property owner) is present, KriSUSFS **defers all property spoofing to it** and never double‑sets a prop — see `utils.sh` `stack_props_owned()`. The same goes for the kernel umount switch: a module that declares it in `managedFeatures` (KriZygisk does) keeps it, and AutoSystemBoost keeps the phantom‑process limit. The WebUI says so.
 
-## ⚡ What is KriSUFS?
+## ⚡ What is KriSUSFS?
 
 A **minimal, clean** SUSFS control module. The same job as larger SUSFS managers, trimmed to the toggles that actually move the needle, around three principles:
 
@@ -59,7 +59,7 @@ A **minimal, clean** SUSFS control module. The same job as larger SUSFS managers
 | Hygiene | remove `..5.u.S` + KSU‑manager dirs from `/sdcard` (kept clean via inotify) |
 | Properties | verified‑boot / security‑patch spoof — *delegated to KRINTEGRITY when present* |
 
-Custom `add_sus_path` / `add_sus_map` / `kernel umount` lists live in `/data/adb/krisufs` and are editable from the WebUI.
+Custom `add_sus_path` / `add_sus_map` / `kernel umount` lists live in `/data/adb/krisusfs` and are editable from the WebUI.
 
 ## 📋 Checked on
 
@@ -69,7 +69,7 @@ Only runs that were recorded; nothing is claimed that was not observed.
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | OnePlus (ColorOS) | Android 17, GKI android16‑6.12 | KernelSU‑Next 3.4.2 | v2.4.0 (GKI) | 2026‑12‑26 | sus‑path / sus‑map / uname / AVC hiding verified; KernelSU "Umount modules" OFF, modules stayed functional. Full mount‑**line** hiding needs the device's susfs CLI to expose `add_sus_mount` — on a CLI without it, `cfg_hide_module_mounts` is a safe no‑op and the module mount line stays visible (clearing it is a kernel‑CLI matter, see [CHANGELOG](CHANGELOG.md)). |
 
-A report from another phone is welcome in [Issues](https://github.com/krilikd-factory/KriSUFS/issues/new/choose).
+A report from another phone is welcome in [Issues](https://github.com/krilikd-factory/KriSUSFS/issues/new/choose).
 
 ## 🎛️ WebUI
 
@@ -77,10 +77,12 @@ The all‑seeing eye, in the house visual language (emerald + AMOLED): three the
 
 ## 🚀 Install
 
-1. Flash **KriSUFS‑vX.Y.Z.zip** in KernelSU (or a fork), reboot.
-2. Open the KriSUFS WebUI to check status or tweak. That's it.
+1. Flash **KriSUSFS‑vX.Y.Z.zip** in KernelSU (or a fork), reboot.
+2. Open the KriSUSFS WebUI to check status or tweak. That's it.
 
-Requires **arm64 KernelSU + a SUSFS‑enabled kernel** (the KRILIKD kernels ship one). For the full stack, install KriSUFS **before** KRINTEGRITY so the property owner settles last — see the [ecosystem plan](https://github.com/krilikd-factory/KRILIKD-KERNEL).
+Coming from **KriSUFS** (the name up to v0.1.3)? Install KriSUSFS over it and reboot: your settings and lists are taken over and the old module is removed.
+
+Requires **arm64 KernelSU + a SUSFS‑enabled kernel** (the KRILIKD kernels ship one). For the full stack, install KriSUSFS **before** KRINTEGRITY so the property owner settles last — see the [ecosystem plan](https://github.com/krilikd-factory/KRILIKD-KERNEL).
 
 ## 🙏 Credits
 
@@ -88,6 +90,6 @@ Built on **SUSFS** (simonpunk) and **KernelSU** (tiann). Packaged by **krilikd**
 
 ## 📜 License
 
-KriSUFS's own code (scripts, WebUI, packaging) is **GPL‑3.0** ([LICENSE](LICENSE)). The bundled SUSFS userspace CLI (`tools/susfs`) is redistributed unmodified under **GPL‑2.0** and stays under its own license. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+KriSUSFS's own code (scripts, WebUI, packaging) is **GPL‑3.0** ([LICENSE](LICENSE)). The bundled SUSFS userspace CLI (`tools/susfs`) is redistributed unmodified under **GPL‑2.0** and stays under its own license. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-<p align="center"><sub>KRILIKD FACTORY · one stack: Kernel · KriSUFS · KriZygisk · KRINTEGRITY · ASB</sub></p>
+<p align="center"><sub>KRILIKD FACTORY · one stack: Kernel · KriSUSFS · KriZygisk · KRINTEGRITY · ASB</sub></p>

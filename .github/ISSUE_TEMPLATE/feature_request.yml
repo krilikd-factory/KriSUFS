@@ -1,15 +1,15 @@
 name: Feature request / Предложение
-description: Suggest an improvement for KriSUFS. / Предложить улучшение KriSUFS.
+description: Suggest an improvement for KriSUSFS. / Предложить улучшение KriSUSFS.
 labels: [enhancement]
 title: "[Idea] Short description / Краткое описание"
 body:
   - type: markdown
     attributes:
       value: |
-        Ideas are also welcome in the [Offers topic](https://t.me/KRILIKD/51) (mention @KRILIKD_AI). KriSUFS stays lean — it adds the toggles that move the needle, not every possible one. / Идеи также можно в тему [Offers/Предложения](https://t.me/KRILIKD/51). KriSUFS держится лёгким — добавляем то, что реально влияет на скрытие.
+        Ideas are also welcome in the [Offers topic](https://t.me/KRILIKD/51) (mention @KRILIKD_AI). KriSUSFS stays lean — it adds the toggles that move the needle, not every possible one. / Идеи также можно в тему [Offers/Предложения](https://t.me/KRILIKD/51). KriSUSFS держится лёгким — добавляем то, что реально влияет на скрытие.
   - type: textarea
     attributes:
-      label: What should KriSUFS do, and why / Что должен делать KriSUFS и зачем
+      label: What should KriSUSFS do, and why / Что должен делать KriSUSFS и зачем
     validations:
       required: true
   - type: textarea

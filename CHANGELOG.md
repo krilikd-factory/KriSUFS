@@ -1,4 +1,12 @@
-# KriSUFS — Changelog
+# KriSUSFS — Changelog
+
+## Unreleased
+
+### Changed
+- **KriSUFS is now KriSUSFS**, after the kernel feature it drives. The module id is `krisusfs` and the
+  data directory `/data/adb/krisusfs`. Installing it over KriSUFS takes your settings, lists, language
+  and theme over, and the old module is removed at the reboot. The repository moved to
+  `krilikd-factory/KriSUSFS`; old links lead there.
 
 ## v0.1.3
 
@@ -6,11 +14,11 @@ WebUI redesign in the KRILIKD house style, plus a system status-bar fix.
 
 ### Added
 - Masonic creed on the status page — an all-seeing eye in a radiant triangle beside the motto
-  «Око Великого Архитектора бдит — KriSUFS наблюдает» (RU/EN), with a live animated eye.
+  «Око Великого Архитектора бдит — KriSUSFS наблюдает» (RU/EN), with a live animated eye.
 
 ### Changed
 - Bottom navigation reworked in the AutoSystemBoost style: a sliding pill indicator and
-  duotone icons that fill on the active tab, keeping KriSUFS's blur/translucency.
+  duotone icons that fill on the active tab, keeping KriSUSFS's blur/translucency.
 - Header brand mark redrawn as a finished eye seal (gradient iris, gold rim, masonic rays).
 - `module.prop` in the house style (bold name with a leading dash, Dima_Krylov author,
   terse live-status description).
@@ -76,7 +84,7 @@ hiding posture: KernelSU **"Umount modules" OFF** + surgical SUSFS hiding
   patches only the `uname()` syscall, **not** `/proc/version` itself, so the
   kernel's localversion (e.g. `-KRILIKD`) stays there; it shares the full
   version + KMI, so KMI-level cross-checks pass, but clearing that last tell is a
-  kernel `CONFIG_LOCALVERSION` matter, not KriSUFS's.
+  kernel `CONFIG_LOCALVERSION` matter, not KriSUSFS's.
 - **Stack prop-deferral broadened:** props are deferred when KRINTEGRITY **or**
   its upstream property owners (`specter`, `playintegrityfork`) are present —
   but **not** `tricky_store` (keystore/TEE, not system properties).
@@ -105,7 +113,7 @@ First release — lean SUSFS root-hiding for KernelSU, in the KRILIKD house styl
   a live status view, grouped toggles, and editors for custom sus-path /
   sus-map / kernel-umount lists.
 - **Custom lists:** `custom_sus_path.txt`, `custom_sus_path_loop.txt`,
-  `custom_sus_map.txt`, `custom_kernel_umount.txt` in `/data/adb/krisufs`.
+  `custom_sus_map.txt`, `custom_kernel_umount.txt` in `/data/adb/krisusfs`.
 
 ### Design
 - **Install and forget:** sensible defaults; the WebUI is for tweaking only.

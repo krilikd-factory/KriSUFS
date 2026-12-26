@@ -60,6 +60,8 @@
     @keyframes rise { from { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } to { transform: translateY(-420px); opacity: 0; } }
     .ring { animation: ring 3.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
     @keyframes ring { from { transform: scale(.55); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
+    .wave { animation: wave 3.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }   /* a ring that never crosses the mark */
+    @keyframes wave { from { transform: scale(1.02); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
     .halo { animation: halo 2.4s ease-in-out infinite; }
     @keyframes halo { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
@@ -92,7 +94,7 @@
 <path d="M281.2 1029 l14 -14 m-9 0 h9 v9" stroke="#6ee7b7" stroke-opacity=".75" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <rect class="halo" x="347.6" y="989" width="308" height="184" rx="26" fill="none" stroke="#5eead4" stroke-width="4" filter="url(#glow)"/>
 <rect x="353.6" y="995" width="296" height="172" rx="22" fill="url(#card)" stroke="#6ee7b7" stroke-width="3"/>
-<text class="t name" x="501.6" y="1126" text-anchor="middle" fill="#a7f3d0">KriSUFS</text>
+<text class="t name" x="501.6" y="1126" text-anchor="middle" fill="#a7f3d0">KriSUSFS</text>
 <text class="t sub" x="501.6" y="1152" text-anchor="middle">SUSFS root hiding</text>
 <circle cx="623.6" cy="1021" r="7" fill="#34d399" filter="url(#glow)"><animate attributeName="opacity" values="1;.25;1" dur="1.6s" repeatCount="indefinite"/></circle>
 <rect x="688.0" y="995" width="296" height="172" rx="22" fill="url(#card)" stroke="#1f5a48" stroke-width="2"/>

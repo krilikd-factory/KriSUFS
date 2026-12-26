@@ -1,13 +1,13 @@
 #!/system/bin/sh
-# KriSUFS — action button: print a quick status snapshot.
+# KriSUSFS — action button: print a quick status snapshot.
 # shellcheck shell=sh disable=SC2154
 MODDIR=${0%/*}
 SUSFS=/data/adb/ksu/bin/susfs
-PERSIST=/data/adb/krisufs
+PERSIST=/data/adb/krisusfs
 [ -f "${MODDIR}/utils.sh" ] && . "${MODDIR}/utils.sh"
 [ -f "${PERSIST}/config.sh" ] && . "${PERSIST}/config.sh"
 
-echo "  👁  KriSUFS  $(grep -m1 '^version=' "${MODDIR}/module.prop" | cut -d= -f2)"
+echo "  👁  KriSUSFS  $(grep -m1 '^version=' "${MODDIR}/module.prop" | cut -d= -f2)"
 echo "  ─────────────────────────────"
 echo "  SUSFS      : $("${SUSFS}" show version 2>/dev/null) ($("${SUSFS}" show variant 2>/dev/null))"
 echo "  Features   : $("${SUSFS}" show enabled_features 2>/dev/null | wc -l) enabled"

@@ -1,13 +1,16 @@
 #!/system/bin/sh
-# KriSUFS installer. shellcheck shell=sh disable=SC2154
+# KriSUSFS installer. shellcheck shell=sh disable=SC2154
 SUSFS=/data/adb/ksu/bin/susfs
 MODULES_DIR=/data/adb/modules
-PERSIST=/data/adb/krisufs
+PERSIST=/data/adb/krisusfs
+# up to v0.1.3 the module was called KriSUFS, with its own id and data dir
+OLD_ID=krisufs
+OLD_PERSIST=/data/adb/krisufs
 DEST_BIN=/data/adb/ksu/bin
 
 ui_print ""
 ui_print "        .-\"\"\"\"\"-."
-ui_print "      .'  ( o )  '.      K r i S U F S"
+ui_print "      .'  ( o )  '.      K r i S U S F S"
 ui_print "     (   \`-...-'   )     the warded eye"
 ui_print "      '.         .'"
 ui_print "        '-.....-'"
@@ -15,7 +18,7 @@ ui_print ""
 
 # ---- compatibility ----------------------------------------------------------
 if [ -z "${KSU}" ]; then
-	abort "! KriSUFS is for KernelSU (or a fork) only."
+	abort "! KriSUSFS is for KernelSU (or a fork) only."
 fi
 if [ "${ARCH}" != "arm64" ]; then
 	abort "! Only arm64 is supported."
@@ -61,11 +64,37 @@ esac
 
 # ---- one SUSFS manager at a time -------------------------------------------
 for other in brene susfs4ksu susfs_manager ReSuSFS; do
-	if [ -d "${MODULES_DIR}/${other}" ] && [ "${other}" != krisufs ]; then
+	if [ -d "${MODULES_DIR}/${other}" ] && [ "${other}" != krisusfs ]; then
 		touch "${MODULES_DIR}/${other}/disable" 2>/dev/null &&
 			ui_print "  Disabled competing SUSFS module: ${other}"
 	fi
 done
+
+# ---- the module's former name ------------------------------------------------
+# A new id is a new module for the manager: it would run next to the old one. Take the settings and
+# lists over, then have the old module removed at the next boot (its uninstall.sh drops the old data
+# dir). ksud does that before any boot script runs, so the two are never active together.
+_renamed=0
+if [ -d "${OLD_PERSIST}" ] && [ ! -f "${PERSIST}/config.sh" ]; then
+	mkdir -p "${PERSIST}"
+	if cp -af "${OLD_PERSIST}/." "${PERSIST}/"; then
+		ui_print "  Settings and lists taken over from KriSUFS"
+	else
+		rm -f "${PERSIST}/config.sh"
+		_renamed=failed
+		ui_print "  ! Could not copy the KriSUFS settings; ${OLD_PERSIST} is kept"
+	fi
+fi
+if [ -d "${MODULES_DIR}/${OLD_ID}" ]; then
+	touch "${MODULES_DIR}/${OLD_ID}/disable" 2>/dev/null
+	if [ "${_renamed}" != failed ]; then
+		_renamed=1
+		touch "${MODULES_DIR}/${OLD_ID}/remove" 2>/dev/null &&
+			ui_print "  KriSUFS is now KriSUSFS: the old module goes away at the reboot"
+	fi
+elif [ "${_renamed}" != failed ]; then
+	rm -rf "${OLD_PERSIST}" 2>/dev/null   # left behind by a module that is gone
+fi
 
 # ---- persistent data dir ----------------------------------------------------
 ui_print "- Preparing ${PERSIST}"
@@ -96,10 +125,11 @@ chmod 0755 "${MODPATH}/post-fs-data.sh" "${MODPATH}/boot-completed.sh" \
 	"${MODPATH}/post-boot.sh" "${MODPATH}/action.sh" \
 	"${MODPATH}/remove_markers.sh" 2>/dev/null # inotifyd runs it by path, so it needs the x bit
 
-# hot-install support (apply without reboot where the manager offers it)
-[ "${KSU_HAS_HOT_INSTALL}" = "true" ] && export MODULE_HOT_INSTALL_REQUEST=true
+# hot-install support (apply without reboot where the manager offers it); not while the module
+# under the former name is still there, it goes away only at the reboot
+[ "${KSU_HAS_HOT_INSTALL}" = "true" ] && [ ! -d "${MODULES_DIR}/${OLD_ID}" ] && export MODULE_HOT_INSTALL_REQUEST=true
 
 update_desc "Waiting for reboot ⏱️"
 ui_print ""
-ui_print "  Installed. Reboot, then open the KriSUFS WebUI."
+ui_print "  Installed. Reboot, then open the KriSUSFS WebUI."
 ui_print ""

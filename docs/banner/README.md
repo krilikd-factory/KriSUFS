@@ -6,7 +6,7 @@
 the AutoSystemBoost, KriZygisk and KRILIKD Kernel covers. The eye looks at
 four traces of root one after another and each one fades into an empty outline.
 `docs/assets/readme-stack-1.svg` to `readme-stack-5.svg` join it from below: the five projects in the
-order of the layers, KriSUFS lit, each tile a link. `/banner.png` is the card cover the root manager loads through `banner=` in `module.prop`
+order of the layers, KriSUSFS lit, each tile a link. `/banner.png` is the card cover the root manager loads through `banner=` in `module.prop`
 (raw GitHub, `main`): KernelSU Next draws it behind the whole card, so the name stands between the author
 line and the switch and the emblem under the switch (`card-zones.txt` holds their boxes). On the owner's
 card (405 dp wide, developer lines on) both are clear of the text; without the developer lines, or on a
@@ -17,8 +17,8 @@ All of it is built by one script of the shared kit in
 
 ```sh
 cd <AutoSystemBoost>/docs/assets/brand
-python3 build_marks.py <KriSUFS> <KRINTEGRITY>          # only after the mark changed: writes webroot/icon.svg of both
-python3 build_module_covers.py krisufs <KriSUFS>
+python3 build_marks.py <KriSUSFS> <KRINTEGRITY>          # only after the mark changed: writes webroot/icon.svg of both
+python3 build_module_covers.py krisusfs <KriSUSFS>
 ```
 
 `node <KriZygisk>/docs/banner/preview.js banner.png <dir> docs/banner/card-zones.txt
@@ -39,8 +39,8 @@ this repository is shared. It is built by the same shared kit:
 
 ```sh
 cd <AutoSystemBoost>/docs/assets/brand
-python3 build_github_social.py krisufs
-cp social/github/krisufs.png <KriSUFS checkout>/docs/assets/social-preview.png
+python3 build_github_social.py krisusfs
+cp social/github/krisusfs.png <KriSUSFS checkout>/docs/assets/social-preview.png
 ```
 
 The words on it repeat this repository's README: change them in `build_github_social.py` when the

@@ -2,7 +2,7 @@
 # KRILIKD stack A/B — поиск причины детекта методом исключения, для всего стека.
 # Телефон сам открывает детекторы, читает текст с экрана, по очереди выключает
 # модули стека (с перезагрузкой) и сравнивает, что при этом меняется. Теперь
-# покрывает не только KriZygisk, но и KRINTEGRITY и KriSUFS.
+# покрывает не только KriZygisk, но и KRINTEGRITY и KriSUSFS.
 #   Меняет только файл disable у модулей и в конце возвращает всё как было.
 #   sh krilikd_ab.sh        начать
 #   sh krilikd_ab.sh stop   прервать и вернуть модули
@@ -38,7 +38,7 @@ off() { for m in "$@"; do [ -d "$M/$m" ] && [ ! -e "$M/$m/disable" ] && { echo "
 zmods() {
   for d in "$M"/*/zygisk; do
     [ -d "$d" ] || continue; m=${d%/zygisk}; m=${m##*/}
-    case "$m" in krizygisk|tricky_store|krintegrity|specter|playintegrityfork|krisufs) continue ;; esac
+    case "$m" in krizygisk|tricky_store|krintegrity|specter|playintegrityfork|krisusfs|krisufs) continue ;; esac
     [ -e "$M/$m/disable" ] || echo "$m"
   done
 }
@@ -47,7 +47,7 @@ att_mods() { for m in krintegrity specter playintegrityfork; do on_mod "$m" && e
 name() {
   case "$1" in base|base2) echo 'всё как есть' ;; ts) echo 'без Tricky Store' ;;
     zm) echo 'без прочих Zygisk-модулей' ;; kz) echo 'без KriZygisk' ;;
-    ki) echo 'без KRINTEGRITY' ;; kf) echo 'без KriSUFS' ;; esac
+    ki) echo 'без KRINTEGRITY' ;; kf) echo 'без KriSUSFS' ;; esac
 }
 unlocked() {
   [ "$(getprop sys.boot_completed)" = 1 ] || return 1
@@ -105,7 +105,7 @@ capture() { # $1 этап
     am force-stop "$p" >/dev/null 2>&1; say "${c##*/}/$p: строк $(wc -l < "$c/$p.txt"), вердиктов $(wc -l < "$c/$p.verdict")"
   done 3< "$S/apps"
   input keyevent KEYCODE_HOME
-  { echo "KriZygisk: $(ver krizygisk)  KriSUFS: $(ver krisufs)  KRINTEGRITY: $(ver krintegrity)$(ver specter)"
+  { echo "KriZygisk: $(ver krizygisk)  KriSUSFS: $(ver krisusfs)$(ver krisufs)  KRINTEGRITY: $(ver krintegrity)$(ver specter)"
     echo "Tricky Store: $(ps -A 2>/dev/null | grep -ci tricky), демон kzd: $(ps -A 2>/dev/null | grep -c kzd)"
     echo "susfs: $(/data/adb/ksu/bin/susfs show version 2>/dev/null) ($(/data/adb/ksu/bin/susfs show variant 2>/dev/null)), фич: $(/data/adb/ksu/bin/susfs show enabled_features 2>/dev/null | wc -l)"
     echo "add_sus_mount в CLI: $({ /data/adb/ksu/bin/susfs; /data/adb/ksu/bin/susfs --help; } 2>&1 | grep -q add_sus_mount && echo есть || echo нет)"
@@ -149,7 +149,7 @@ report() {
         BEGIN {
           C = ENVIRON["KA_C"]; P = ENVIRON["KA_P"]; m = split(ENVIRON["KA_L"], st, " ")
           nm["ts"] = "без Tricky Store"; nm["zm"] = "без прочих Zygisk"; nm["kz"] = "без KriZygisk"
-          nm["ki"] = "без KRINTEGRITY"; nm["kf"] = "без KriSUFS"
+          nm["ki"] = "без KRINTEGRITY"; nm["kf"] = "без KriSUSFS"
           rd("base"); rd("base2"); for (i = 1; i <= m; i++) rd(st[i])
           print "-- Пропадает, если убрать модуль (значит ЭТОТ модуль даёт эту строку)"
           for (i = 1; i <= n; i++) { q = ord[i]; if (!((("base", q) in has) && (("base2", q) in has))) continue
@@ -174,7 +174,7 @@ report() {
     echo "• «Пропадает, если убрать модуль» = этот модуль САМ создаёт этот след/детект → его настройку стоит менять."
     echo "• «Появляется, если убрать модуль» = модуль это скрывал, он ПОМОГАЕТ → оставить включённым."
     echo "• Если строка-детект есть и в base, и во всех этапах — её причина НЕ в этих модулях (ядро/ROM/прошивка)."
-    echo "• Лёгкость↔скрытие: держите KSU «Размонтировать модули» ВЫКЛ (легче всего); KriSUFS скрывает хирургически."
+    echo "• Лёгкость↔скрытие: держите KSU «Размонтировать модули» ВЫКЛ (легче всего); KriSUSFS скрывает хирургически."
     echo "  Если детект про mount остаётся, а в CLI нет add_sus_mount (см. Состояние) — нужен susfs CLI с add_sus_mount"
     echo "  (чистое скрытие строки mountinfo), либо на крайний случай временно включить «Размонтировать модули»."
     echo; echo "======== Ход"; cat "$S/log"; echo; echo конец
@@ -192,7 +192,7 @@ advance() { # к следующему этапу; каждый начинает�
     finish ""
   else
     echo "$nx" > "$S/step"; rm -f "${S:?}/seen"
-    case "$nx" in ts) off tricky_store ;; zm) off $(zmods) ;; kz) off krizygisk ;; ki) off $(att_mods) ;; kf) off krisufs ;; esac
+    case "$nx" in ts) off tricky_store ;; zm) off $(zmods) ;; kz) off krizygisk ;; ki) off $(att_mods) ;; kf) off krisusfs krisufs ;; esac
     say "перезагрузка, дальше: $(name "$nx")"
   fi
   sync; nap 5; svc power reboot || reboot
@@ -229,7 +229,7 @@ case "$1" in
     [ -n "$(zmods)" ] && ST="$ST zm"
     on_mod krizygisk && ST="$ST kz"
     [ -n "$(att_mods)" ] && ST="$ST ki"
-    on_mod krisufs && ST="$ST kf"
+    { on_mod krisusfs || on_mod krisufs; } && ST="$ST kf"
     n=$(($(echo $ST | wc -w) - 1))
     echo "Будут проверены приложения:"; echo "$L" | sed 's/^/  /'
     echo "Этапы: $ST"

@@ -43,13 +43,13 @@ jobs:
       - name: Build flashable zip
         run: |
           chmod +x scripts/build-zip.sh
-          scripts/build-zip.sh "KriSUFS-${{ steps.v.outputs.ver }}.zip"
+          scripts/build-zip.sh "KriSUSFS-${{ steps.v.outputs.ver }}.zip"
 
       - name: Send to Telegram
         if: ${{ env.TG_TOKEN != '' && env.TG_CHAT != '' }}
         env:
           TG_TOPIC: ${{ github.event.inputs.topic }}
-        run: python3 .github/scripts/tg_send.py "KriSUFS-${{ steps.v.outputs.ver }}.zip" "${{ steps.v.outputs.ver }}"
+        run: python3 .github/scripts/tg_send.py "KriSUSFS-${{ steps.v.outputs.ver }}.zip" "${{ steps.v.outputs.ver }}"
 
       - name: Nothing to send
         if: ${{ env.TG_TOKEN == '' || env.TG_CHAT == '' }}

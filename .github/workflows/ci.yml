@@ -33,6 +33,9 @@ jobs:
       - name: Late stage hides root tells before it waits for /sdcard
         run: sh tests/boot_order.sh
 
+      - name: Settings of the former name (KriSUFS) are taken over
+        run: sh tests/former_name.sh
+
       - name: shellcheck (non-blocking)
         continue-on-error: true
         run: |
@@ -62,5 +65,5 @@ jobs:
       - name: Build zip (smoke test)
         run: |
           chmod +x scripts/build-zip.sh
-          scripts/build-zip.sh /tmp/krisufs-ci.zip
-          unzip -t /tmp/krisufs-ci.zip >/dev/null && echo "zip OK"
+          scripts/build-zip.sh /tmp/krisusfs-ci.zip
+          unzip -t /tmp/krisusfs-ci.zip >/dev/null && echo "zip OK"

@@ -1,11 +1,11 @@
 #!/system/bin/sh
-# KriSUFS — early stage. Enable the SUSFS features that must be in place before
+# KriSUSFS — early stage. Enable the SUSFS features that must be in place before
 # zygote and apps start, so nothing caches the unhidden state.
 # shellcheck shell=sh disable=SC2154
 MODDIR=${0%/*}
 SUSFS=/data/adb/ksu/bin/susfs
 DEST_BIN=/data/adb/ksu/bin
-PERSIST=/data/adb/krisufs
+PERSIST=/data/adb/krisusfs
 
 [ -f "${MODDIR}/utils.sh" ] && . "${MODDIR}/utils.sh"
 [ -f "${PERSIST}/config.sh" ] && . "${PERSIST}/config.sh"

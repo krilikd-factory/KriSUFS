@@ -1,4 +1,4 @@
-# KriSUFS SELinux rules.
+# KriSUSFS SELinux rules.
 # Let netd/zygote traverse the shell-labelled dirs used for bind-mount sources
 # (e.g. /data/adb, /data/local/tmp) so open_redirect / mount hiding works.
 allow netd adb_data_file dir { search }

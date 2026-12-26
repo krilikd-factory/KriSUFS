@@ -12,14 +12,14 @@
    KRINTEGRITY). This meta covers MMRL / WebUI-X and keeps light/glass correct. */
 (function () {
   var BAR = { dark: "#000000", light: "#eef3f0", glass: "#03100c" };
-  var t = null; try { t = localStorage.getItem("krisufs_theme"); } catch (e) {}
+  var t = null; try { t = localStorage.getItem("krisusfs_theme") || localStorage.getItem("krisufs_theme"); } catch (e) {}
   if (t !== "dark" && t !== "light" && t !== "glass") t = "dark";
   document.documentElement.setAttribute("data-theme", t);
   var m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute("content", BAR[t] || "#000000");
 })();
 </script>
-<title>KriSUFS</title>
+<title>KriSUSFS</title>
 <script>
 /* Enable edge-to-edge so the system bars take the app's own background instead of the
    manager's default grey strip. The stock KernelSU manager ignores <meta theme-color>;
@@ -82,7 +82,7 @@
     <div class="brand">
       <div class="brand-logo"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></div>
       <div class="brand-text">
-        <div class="brand-name">KRISUFS</div>
+        <div class="brand-name">KRISUSFS</div>
         <div class="brand-sub" id="brand-ver" data-i18n="brand_sub">All-Seeing Ward</div>
       </div>
     </div>
@@ -108,7 +108,7 @@
           <circle class="creed-iris" cx="32" cy="33" r="4.2"/>
           <circle class="creed-pupil" cx="32" cy="33" r="1.7"/>
         </svg>
-        <span class="creed-text" data-i18n="motto">Око Великого Архитектора бдит — KriSUFS наблюдает</span>
+        <span class="creed-text" data-i18n="motto">Око Великого Архитектора бдит — KriSUSFS наблюдает</span>
       </div>
       <div class="hero tone-neutral" id="hero">
         <img class="hero-seal" src="seal.svg" alt="" aria-hidden="true">
@@ -187,7 +187,7 @@
         <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-info"/></svg><h2 data-i18n="c_about">О модуле</h2></div>
         <div class="card-rule"></div>
         <div class="card-body">
-          <div class="kv"><span class="k">KriSUFS</span><span class="v mono" id="ab-ver">—</span></div>
+          <div class="kv"><span class="k">KriSUSFS</span><span class="v mono" id="ab-ver">—</span></div>
           <div class="note" id="ab-credits">
             built on <b>SUSFS</b> (simonpunk) &amp; <b>KernelSU</b> (tiann)<br>
             packaged by <b>krilikd</b> · see CREDITS.md

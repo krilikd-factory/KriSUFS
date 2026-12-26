@@ -6,11 +6,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting an issue for KriSUFS! Please fill in the details below. Keep the title in English.
+        Thanks for reporting an issue for KriSUSFS! Please fill in the details below. Keep the title in English.
 
         **Do not paste or attach logs here** — issues are public. If a log is needed, send it privately to [@KRILIKD_AI](https://t.me/KRILIKD_AI) or to the [Bugs topic](https://t.me/KRILIKD/3); the bot answers with a log number — write that number below.
 
-        Спасибо за отчёт по KriSUFS! Заполните поля ниже. Заголовок — на английском. **Не прикладывайте логи здесь** (issue публичны): отправьте лог боту [@KRILIKD_AI](https://t.me/KRILIKD_AI) в личку или в тему [Bugs](https://t.me/KRILIKD/3) и укажите номер лога ниже.
+        Спасибо за отчёт по KriSUSFS! Заполните поля ниже. Заголовок — на английском. **Не прикладывайте логи здесь** (issue публичны): отправьте лог боту [@KRILIKD_AI](https://t.me/KRILIKD_AI) в личку или в тему [Bugs](https://t.me/KRILIKD/3) и укажите номер лога ниже.
   - type: textarea
     attributes:
       label: Steps to reproduce / Шаги для повторения
@@ -32,7 +32,7 @@ body:
       required: true
   - type: input
     attributes:
-      label: KriSUFS version / Версия KriSUFS
+      label: KriSUSFS version / Версия KriSUSFS
       placeholder: e.g. v0.1.1
     validations:
       required: true
