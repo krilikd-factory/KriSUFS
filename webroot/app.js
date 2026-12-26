@@ -188,6 +188,7 @@
       "echo \"@marker=$([ -e /storage/emulated/0/..5.u.S ] && echo leak || echo clean)\"; " +
       "echo \"@krint=$([ -d /data/adb/modules/krintegrity ] && [ ! -f /data/adb/modules/krintegrity/disable ] && echo 1 || echo 0)\"; " +
       "(. /data/adb/modules/krisufs/utils.sh; echo \"@umown=$(feature_owner kernel_umount)\"; " +
+      "asb_enabled && echo @asb=AutoSystemBoost; " +
       "asb_owns_log_size && echo @logown=AutoSystemBoost) 2>/dev/null";
     out(probe).then(function (txt) { renderState(parseAt(txt)); });
 
@@ -244,6 +245,7 @@
     }
     ownedBy("cfg_kernel_umount", s.umown);
     ownedBy("cfg_shrink_log", s.logown);
+    ownedBy("cfg_disable_child_restrict", s.asb);
   }
   // The boot scripts leave a setting to the module that owns it, so its switch only says where
   // the setting is made.

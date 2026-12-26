@@ -85,7 +85,9 @@ if [ "${cfg_uid_filter}" = "1" ] && [ -f /data/system/packages.list ]; then
 fi
 
 # ---- small property tweaks --------------------------------------------------
-[ "${cfg_disable_child_restrict}" = "1" ] &&
+# ASB sets the phantom-process monitor through the global setting. Android reads that first and
+# falls back to this property, so written next to ASB it only undid ASB's "stock" choice.
+[ "${cfg_disable_child_restrict}" = "1" ] && ! asb_enabled &&
 	resetprop -n persist.sys.fflag.override.settings_enable_monitor_phantom_procs false 2>/dev/null
 [ "${cfg_hide_oem_unlock}" = "1" ] && rprop_if ro.oem_unlock_supported 0
 

@@ -8,10 +8,12 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL stack owners: $*" >&2; exit 1; }
 
 M="$T/adb/modules"; B="$T/adb/ksu/bin"
-mkdir -p "$M/krisufs" "$B" "$T/adb/krisufs" "$T/sd/Android" "$T/data"
-for f in utils.sh boot-completed.sh; do
-  sed "s#/data/adb#$T/adb#g" "$ROOT/$f" > "$M/krisufs/$f"
+mkdir -p "$M/krisufs" "$B" "$T/adb/krisufs" "$T/sd/Android"
+for f in utils.sh boot-completed.sh post-boot.sh; do
+  sed -e "s#/data/adb#$T/adb#g" -e "s#/data/local#$T/local#g" -e "s#/storage/emulated/0#$T/sd#g" \
+    "$ROOT/$f" > "$M/krisufs/$f"
 done
+mv "$M/krisufs/post-boot.sh" "$M/krisufs/late.sh"
 : > "$M/krisufs/post-boot.sh"
 sed -e 's/^cfg_debug_log=.*/cfg_debug_log=1/' "$ROOT/config.sh" > "$T/adb/krisufs/config.sh"
 # Every stub writes its name and arguments to the same list.
@@ -26,6 +28,7 @@ module() { # <id> <managedFeatures or nothing>
 }
 set_cfg() { sed -i "s/^$1=[^ ]*/$1=$2/" "$T/adb/krisufs/config.sh"; }
 boot_completed() { : > "$T/calls"; : > "$T/adb/krisufs/logs.txt"; sh "$M/krisufs/boot-completed.sh"; wait; }
+late_stage() { : > "$T/calls"; sh "$M/krisufs/late.sh"; }
 called() { grep -qxF -- "$1" "$T/calls"; }
 
 # ---- kernel_umount belongs to the module that declares it ----
@@ -59,6 +62,15 @@ grep -q '^logcat -G' "$T/calls" && fail "the log size AutoSystemBoost set was re
 : > "$M/AutoSystemBoost/disable"
 boot_completed
 called 'logcat -G 256K' || fail "a disabled AutoSystemBoost still holds the log size"
-rm -f "$M/AutoSystemBoost/disable"
 
-echo "PASS stack owners: kernel_umount and the log size are left to the enabled module that sets them"
+# ---- so does the phantom-process limit ----
+phantom='resetprop -n persist.sys.fflag.override.settings_enable_monitor_phantom_procs false'
+set_cfg cfg_hide_ksu_dirs 0
+late_stage
+called "$phantom" || fail "a disabled AutoSystemBoost still holds the phantom-process limit"
+rm -f "$M/AutoSystemBoost/disable"
+late_stage
+called "$phantom" && fail "the phantom-process choice made in AutoSystemBoost was overridden"
+grep -q '^ksud module config set override.description' "$T/calls" || fail "the late stage stopped early"
+
+echo "PASS stack owners: kernel_umount, the log size and the phantom-process limit are left to the enabled module that sets them"

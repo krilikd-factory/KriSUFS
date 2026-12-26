@@ -47,6 +47,7 @@ cfg_shrink_log=1            # shrink logcat ring buffer to 256K (small enough to
                             #   limit a scraper, large enough not to starve ASB logs);
                             #   left to AutoSystemBoost when it sets the size itself
 cfg_disable_child_restrict=1 # disable phantom-process monitor restrictions
+                            #   (left to AutoSystemBoost when it is enabled)
 cfg_hide_oem_unlock=1       # hide the OEM-unlock toggle state
 
 # ---- advanced (off by default) ---------------------------------------------
