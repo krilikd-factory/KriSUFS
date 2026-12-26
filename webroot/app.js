@@ -284,6 +284,8 @@
     document.documentElement.setAttribute("data-theme", th);
     $("theme-ico").setAttribute("href", THEME_ICO[th]);
     localStorage.setItem("krisufs_theme", th);
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute("content", th === "light" ? "#eef3f0" : (th === "glass" ? "#03100c" : "#000000"));
   }
   function buildLangMenu() {
     var m = $("lang-menu"); m.innerHTML = "";

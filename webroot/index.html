@@ -4,7 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="icon.svg">
+<script>
+/* Paint the system status/navigation bars to match the active theme before the first
+   render, so the root manager never leaves its default grey strip above the header
+   (parity with ASB and KriZygisk). config.json colors cover managers that read only
+   that; this meta covers MMRL / WebUI-X and keeps light/glass correct. */
+(function () {
+  var BAR = { dark: "#000000", light: "#eef3f0", glass: "#03100c" };
+  var t = null;
+  try { t = localStorage.getItem("krisufs_theme"); } catch (e) {}
+  if (t !== "dark" && t !== "light" && t !== "glass") t = "dark";
+  document.documentElement.setAttribute("data-theme", t);
+  var m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", BAR[t] || "#000000");
+})();
+</script>
 <title>KriSUFS</title>
 <link rel="stylesheet" href="style.css">
 </head>

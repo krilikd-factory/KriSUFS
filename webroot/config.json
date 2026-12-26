@@ -1,0 +1,7 @@
+{
+    "title": "KriSUFS",
+    "icon": "icon.svg",
+    "statusBarColor": "#000000",
+    "navigationBarColor": "#000000",
+    "fullscreen": true
+}
