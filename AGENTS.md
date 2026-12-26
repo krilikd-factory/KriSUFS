@@ -18,6 +18,7 @@ SUSFS через её userspace-CLI. Отвечай владельцу по-ру
 
 ## Проверки перед пушем
 - Шелл: `for f in $(git ls-files '*.sh'); do sh -n "$f" || echo "FAIL $f"; done`.
+- Кто чем владеет в стеке: `sh tests/stack_owners.sh`.
 - WebUI (если есть JS): `node --check webroot/*.js 2>/dev/null`.
 - При смене версии: `module.prop` (`version`+`versionCode`), `update.json` и `CHANGELOG.md`
   идут вместе.

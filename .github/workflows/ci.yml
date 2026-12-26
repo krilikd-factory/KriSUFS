@@ -24,6 +24,9 @@ jobs:
           done < <(find . -name '*.sh' -not -path './.git/*')
           exit $rc
 
+      - name: Settings owned by other modules of the stack
+        run: sh tests/stack_owners.sh
+
       - name: shellcheck (non-blocking)
         continue-on-error: true
         run: |

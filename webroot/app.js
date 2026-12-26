@@ -31,6 +31,7 @@
       marker_clean: "чисто", marker_leak: "утечка", saved: "Сохранено",
       reboot_apply: "Сохранено — применится после перезагрузки", err: "Ошибка",
       defer: "спуфинг свойств отдан KRINTEGRITY",
+      owned: "задаётся в модуле",
       t_su_compat: "SU-совместимость", s_su_compat: "userspace su (ksud feature)",
       t_kernel_umount: "Kernel umount", s_kernel_umount: "скрытие маунтов модулей ядром",
       t_selinux_hide: "Скрытие SELinux", s_selinux_hide: "прятать правки KernelSU в политике",
@@ -72,6 +73,7 @@
       marker_clean: "clean", marker_leak: "leak", saved: "Saved",
       reboot_apply: "Saved — applies after reboot", err: "Error",
       defer: "property spoofing delegated to KRINTEGRITY",
+      owned: "set in the module",
       t_su_compat: "SU compatibility", s_su_compat: "userspace su (ksud feature)",
       t_kernel_umount: "Kernel umount", s_kernel_umount: "kernel hides module mounts",
       t_selinux_hide: "Hide SELinux", s_selinux_hide: "mask KernelSU policy edits",
@@ -184,7 +186,8 @@
       "echo \"@vbs=$(getprop ro.boot.verifiedbootstate 2>/dev/null)\"; " +
       "echo \"@lock=$(getprop ro.boot.flash.locked 2>/dev/null)\"; " +
       "echo \"@marker=$([ -e /storage/emulated/0/..5.u.S ] && echo leak || echo clean)\"; " +
-      "echo \"@krint=$([ -d /data/adb/modules/krintegrity ] && [ ! -f /data/adb/modules/krintegrity/disable ] && echo 1 || echo 0)\"";
+      "echo \"@krint=$([ -d /data/adb/modules/krintegrity ] && [ ! -f /data/adb/modules/krintegrity/disable ] && echo 1 || echo 0)\"; " +
+      "(. /data/adb/modules/krisufs/utils.sh; echo \"@umown=$(feature_owner kernel_umount)\") 2>/dev/null";
     out(probe).then(function (txt) { renderState(parseAt(txt)); });
 
     out("grep -v '^#' " + PERSIST + "/custom_sus_path_loop.txt 2>/dev/null").then(function (x) { $("ta-loop").value = x; });
@@ -220,7 +223,7 @@
     else { hero.classList.add("tone-down"); hv.textContent = t("v_off"); hd.textContent = t("d_off"); }
 
     chip("chip-susfs", ok);
-    chip("chip-umount", cfg.cfg_kernel_umount === "1");
+    chip("chip-umount", !!s.umown || cfg.cfg_kernel_umount === "1");
     chip("chip-clean", s.marker === "clean");
 
     setKV("st-susfs", ver, ok ? "good" : "bad");
@@ -238,6 +241,16 @@
         if (row) row.textContent = t("defer");
       });
     }
+    ownedBy("cfg_kernel_umount", s.umown);
+  }
+  // The boot scripts leave a setting to the module that owns it, so its switch only says where
+  // the setting is made.
+  function ownedBy(key, id) {
+    var row = document.querySelector('.row[data-cfg="' + key + '"]');
+    if (!row) return;
+    var name = { krizygisk: "KriZygisk" }[id] || id;
+    row.querySelector(".row-sub").textContent = id ? t("owned") + " " + name : t(key.replace(/^cfg_/, "s_"));
+    row.querySelector(".switch").disabled = !!id;
   }
   function chip(id, on) { var el = $(id); if (el) { el.classList.remove("on", "off"); el.classList.add(on ? "on" : "off"); } }
 

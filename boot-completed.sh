@@ -14,7 +14,13 @@ ksu_feature() {   # <name> <0|1>
 	else "${KSUD}" feature set "$1" 0 2>/dev/null; fi
 }
 ksu_feature su_compat     "${cfg_su_compat}"
-ksu_feature kernel_umount "${cfg_kernel_umount}"
+# KriZygisk picks who unmounts for apps (the kernel or itself) and sets this feature to match.
+# Writing our own value after it left nobody, or both, doing the work until Zygote restarted.
+if _owner=$(feature_owner kernel_umount); then
+	ksufs_log "kernel_umount: owned by ${_owner}"
+else
+	ksu_feature kernel_umount "${cfg_kernel_umount}"
+fi
 ksu_feature selinux_hide  "${cfg_selinux_hide}"
 # AVC spoof: the working lever on KernelSU-Next is the native ksud feature
 # (ID 10003). The susfs enable_avc_log_spoofing call in post-fs-data is kept as a

@@ -46,6 +46,16 @@ stack_props_owned() {
 	return 1
 }
 
+# Which enabled module declares a KernelSU feature as its own (managedFeatures in its
+# module.prop)? Prints the module id, fails when nobody does.
+feature_owner() {   # <feature>
+	for _fo in $(grep -lE "^managedFeatures=(.*[^a-z_])?$1([^a-z_]|\$)" "${MODULES_DIR}"/*/module.prop 2>/dev/null); do
+		_fo=${_fo%/module.prop}
+		[ -f "${_fo}/disable" ] || [ -f "${_fo}/remove" ] || { echo "${_fo##*/}"; return 0; }
+	done
+	return 1
+}
+
 # --- stable, KMI-consistent uname (cached in config.sh) ----------------------
 # Spoof uname -r to a stock-looking GKI string whose android<rel>-<sublevel>
 # MATCHES /proc/version's KMI (a mismatched sublevel is itself a detector trigger),

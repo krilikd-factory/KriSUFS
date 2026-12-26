@@ -51,7 +51,7 @@ KriSUFS is the **mount/trace-hiding** companion of the KRILIKD stack. The five p
 | [🔑 KRINTEGRITY](https://github.com/krilikd-factory/KRINTEGRITY) | Attestation: Play Integrity, keystore/TEE, **owns the properties**. |
 | [🛸 AutoSystemBoost](https://github.com/krilikd-factory/AutoSystemBoost) | Performance / power / network policy layer. |
 
-> **Stays in its lane.** KriSUFS does kernel‑level hiding; KRINTEGRITY does attestation. When KRINTEGRITY (or an upstream property owner) is present, KriSUFS **defers all property spoofing to it** and never double‑sets a prop — see `utils.sh` `stack_props_owned()`.
+> **Stays in its lane.** KriSUFS does kernel‑level hiding; KRINTEGRITY does attestation. When KRINTEGRITY (or an upstream property owner) is present, KriSUFS **defers all property spoofing to it** and never double‑sets a prop — see `utils.sh` `stack_props_owned()`. The same goes for the kernel umount switch: a module that declares it in `managedFeatures` (KriZygisk does) keeps it, and the WebUI says so.
 
 ## ⚡ What is KriSUFS?
 

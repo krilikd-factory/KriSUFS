@@ -13,6 +13,7 @@
 # ---- core hiding (on by default) -------------------------------------------
 cfg_su_compat=1              # ksud: userspace su compatibility
 cfg_kernel_umount=1         # ksud: kernel-side umount (isolated procs + opted-in apps)
+                            #   (left to KriZygisk when it is enabled: it owns this feature)
 cfg_selinux_hide=1          # ksud: hide KernelSU's SELinux modifications
 cfg_hide_sus_mounts=1       # susfs: hide sus mounts from non-root processes
 cfg_avc_log_spoof=1         # ksud avc_spoof (+ susfs fallback): hide the 'su' avc domain
