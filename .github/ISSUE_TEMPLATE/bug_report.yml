@@ -57,7 +57,7 @@ body:
   - type: textarea
     attributes:
       label: KernelSU umount setting & other stack modules / Настройка umount и другие модули стека
-      description: "\"Umount modules\" ON/OFF, and which of the stack (KRINTEGRITY, KriZygisk, ASB) is installed. / «Размонтировать модули» вкл/выкл и какие модули стека установлены."
+      description: "\"Umount modules\" ON/OFF, and which of the stack (KriZygisk, KRINTEGRITY, ASB) is installed. / «Размонтировать модули» вкл/выкл и какие модули стека установлены."
     validations:
       required: false
   - type: input

@@ -7,6 +7,6 @@
 | 💡 **Idea** | The [Offers topic](https://t.me/KRILIKD/51), mentioning the bot. | Тема [Offers/Предложения](https://t.me/KRILIKD/51) с отметкой бота. |
 | 🔒 **Vulnerability** | Privately, as [SECURITY.md](SECURITY.md) says. | Приватно, как сказано в [SECURITY.md](SECURITY.md#-русский). |
 
-KriSUFS is part of the KRILIKD stack — the kernel, KriZygisk, AutoSystemBoost and KRINTEGRITY
+KriSUFS is part of the KRILIKD stack — the kernel, KriZygisk, KRINTEGRITY and AutoSystemBoost
 have their own repositories and the same group. · KriSUFS — часть стека KRILIKD: у ядра,
-KriZygisk, AutoSystemBoost и KRINTEGRITY свои репозитории и та же группа.
+KriZygisk, KRINTEGRITY и AutoSystemBoost свои репозитории и та же группа.

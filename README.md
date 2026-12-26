@@ -1,6 +1,6 @@
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/🇬🇧%20English-16a34a?style=flat-square" alt="English"></a>
-  <a href="https://github.com/krilikd-factory/KriSUFS"><img src="https://img.shields.io/badge/🇷🇺%20Русский-1f2937?style=flat-square" alt="Русский (soon)"></a>
+  <a href="https://github.com/krilikd-factory/KriSUFS"><img src="https://img.shields.io/badge/🇷🇺%20Русский%20·%20скоро-1f2937?style=flat-square" alt="Русский (soon)"></a>
 </p>
 
 <p align="center">

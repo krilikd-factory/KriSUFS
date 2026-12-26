@@ -32,8 +32,8 @@ patched.
 The other KRILIKD projects have their own Security tabs:
 [KRILIKD Kernel](https://github.com/krilikd-factory/KRILIKD-KERNEL/security) ·
 [KriZygisk](https://github.com/krilikd-factory/KriZygisk/security) ·
-[AutoSystemBoost](https://github.com/krilikd-factory/AutoSystemBoost/security) ·
-[KRINTEGRITY](https://github.com/krilikd-factory/KRINTEGRITY/security).
+[KRINTEGRITY](https://github.com/krilikd-factory/KRINTEGRITY/security) ·
+[AutoSystemBoost](https://github.com/krilikd-factory/AutoSystemBoost/security).
 
 ## 🇷🇺 Русский
 
