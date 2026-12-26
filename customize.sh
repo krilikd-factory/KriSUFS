@@ -74,25 +74,27 @@ done
 # A new id is a new module for the manager: it would run next to the old one. Take the settings and
 # lists over, then have the old module removed at the next boot (its uninstall.sh drops the old data
 # dir). ksud does that before any boot script runs, so the two are never active together.
-_renamed=0
-if [ -d "${OLD_PERSIST}" ] && [ ! -f "${PERSIST}/config.sh" ]; then
-	mkdir -p "${PERSIST}"
-	if cp -af "${OLD_PERSIST}/." "${PERSIST}/"; then
+# The copy is made aside and moved in whole. If it fails, the marker makes the next install try again,
+# and until it succeeds nothing of the old data is deleted.
+_todo="${PERSIST}/.krisufs_not_taken_over"
+_kept=1
+if [ -d "${OLD_PERSIST}" ] && { [ ! -f "${PERSIST}/config.sh" ] || [ -e "${_todo}" ]; }; then
+	rm -rf "${PERSIST}.new"
+	if cp -af "${OLD_PERSIST}" "${PERSIST}.new" && rm -rf "${PERSIST}" && mv "${PERSIST}.new" "${PERSIST}"; then
 		ui_print "  Settings and lists taken over from KriSUFS"
 	else
-		rm -f "${PERSIST}/config.sh"
-		_renamed=failed
-		ui_print "  ! Could not copy the KriSUFS settings; ${OLD_PERSIST} is kept"
+		rm -rf "${PERSIST}.new"
+		mkdir -p "${PERSIST}"; : >"${_todo}"
+		_kept=0
+		ui_print "  ! Could not copy the KriSUFS settings: ${OLD_PERSIST} is kept,"
+		ui_print "  ! install KriSUSFS once more to try again"
 	fi
 fi
 if [ -d "${MODULES_DIR}/${OLD_ID}" ]; then
 	touch "${MODULES_DIR}/${OLD_ID}/disable" 2>/dev/null
-	if [ "${_renamed}" != failed ]; then
-		_renamed=1
-		touch "${MODULES_DIR}/${OLD_ID}/remove" 2>/dev/null &&
-			ui_print "  KriSUFS is now KriSUSFS: the old module goes away at the reboot"
-	fi
-elif [ "${_renamed}" != failed ]; then
+	[ "${_kept}" = 1 ] && touch "${MODULES_DIR}/${OLD_ID}/remove" 2>/dev/null &&
+		ui_print "  KriSUFS is now KriSUSFS: the old module goes away at the reboot"
+elif [ "${_kept}" = 1 ]; then
 	rm -rf "${OLD_PERSIST}" 2>/dev/null   # left behind by a module that is gone
 fi
 

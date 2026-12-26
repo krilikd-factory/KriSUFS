@@ -6,7 +6,14 @@
 - **KriSUFS is now KriSUSFS**, after the kernel feature it drives. The module id is `krisusfs` and the
   data directory `/data/adb/krisusfs`. Installing it over KriSUFS takes your settings, lists, language
   and theme over, and the old module is removed at the reboot. The repository moved to
-  `krilikd-factory/KriSUSFS`; old links lead there.
+  `krilikd-factory/KriSUSFS`; old links lead there. If the settings cannot be copied, nothing old is
+  deleted and the next install tries again. KriSUFS flashed next to KriSUSFS is switched off at boot.
+
+### Added
+- The module's icon in KsuWebUI, WebUI X and similar apps.
+
+### Fixed
+- The name in the WebUI header fits on narrow screens.
 
 ## v0.1.3
 

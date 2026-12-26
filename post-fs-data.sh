@@ -59,4 +59,10 @@ else
 	[ "${cfg_spoof_patch_vendor}" = "1" ] && spoof_patch_vendor
 fi
 
+# the module under its former name, flashed again after this one: one of the two is enough
+_old="${MODDIR%/*}/krisufs"
+if [ -d "${_old}" ] && [ ! -f "${_old}/disable" ]; then
+	touch "${_old}/disable" 2>/dev/null && ksufs_log "KriSUFS (former name) disabled"
+fi
+
 ksufs_log "post-fs-data done"

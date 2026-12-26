@@ -56,6 +56,18 @@ kept && [ ! -e "$A/krisufs" ] || fail "a left-over data dir"
 stage; old; printf '#!/bin/sh\ncase "$1" in -af) exit 1 ;; esac\nexec /bin/cp "$@"\n' > "$T/cp"; chmod 0755 "$T/cp"
 PATH="$T:$PATH" install; rm -f "$T/cp"
 [ -s "$A/krisufs/custom_sus_path.txt" ] && [ ! -e "$A/modules/krisufs/remove" ] && [ -e "$A/modules/krisufs/disable" ] || fail "a failed copy loses the old settings"
+install   # the next try has to make up for it, and only then may the old data go
+kept && [ -e "$A/modules/krisufs/remove" ] && [ ! -e "$A/krisusfs/.krisufs_not_taken_over" ] || fail "the second try after a failed copy: $(cat "$T/out")"
+reboot; kept && [ ! -e "$A/krisufs" ] || fail "after the second try"
+
+# killed in the middle of the copy: what lies aside is not mistaken for the settings
+stage; old; mkdir -p "$A/krisusfs.new"; : > "$A/krisusfs.new/config.sh"; install
+kept && [ ! -e "$A/krisusfs.new" ] || fail "an interrupted copy"
+
+# KriSUFS flashed after KriSUSFS: its installer knows nothing of the new id, the next boot switches it off
+rm -rf "$A/modules/krisufs"; mkdir -p "$A/modules/krisufs" "$A/modules/krisusfs"; cp "$T/mod/"*.sh "$A/modules/krisusfs/"
+sh "$A/modules/krisusfs/post-fs-data.sh" >/dev/null 2>&1 || :
+[ -e "$A/modules/krisufs/disable" ] || fail "KriSUFS runs beside KriSUSFS"
 
 # a phone that never had it
 stage; install
