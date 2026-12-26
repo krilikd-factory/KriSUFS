@@ -44,7 +44,8 @@ cfg_spoof_patch_vendor=1    # ro.vendor.build.security_patch -> current
 
 # ---- quality of life (on by default) ---------------------------------------
 cfg_shrink_log=1            # shrink logcat ring buffer to 256K (small enough to
-                            #   limit a scraper, large enough not to starve ASB logs)
+                            #   limit a scraper, large enough not to starve ASB logs);
+                            #   left to AutoSystemBoost when it sets the size itself
 cfg_disable_child_restrict=1 # disable phantom-process monitor restrictions
 cfg_hide_oem_unlock=1       # hide the OEM-unlock toggle state
 

@@ -53,7 +53,7 @@
       t_uid_filter: "UID-фильтр", s_uid_filter: "приоритетный фильтр для всех приложений",
       t_disable_child_restrict: "Снять лимит процессов", s_disable_child_restrict: "phantom process monitor",
       t_hide_oem_unlock: "Скрыть OEM-unlock", s_hide_oem_unlock: "состояние разблокировки",
-      t_shrink_log: "Сжать logcat", s_shrink_log: "буфер 64K",
+      t_shrink_log: "Сжать logcat", s_shrink_log: "буфер 256K",
       t_debug_log: "Отладочный лог", s_debug_log: "susfs enable_log + logs.txt"
     },
     en: {
@@ -95,7 +95,7 @@
       t_uid_filter: "UID filter", s_uid_filter: "priority filter for all apps",
       t_disable_child_restrict: "Lift process limit", s_disable_child_restrict: "phantom process monitor",
       t_hide_oem_unlock: "Hide OEM unlock", s_hide_oem_unlock: "unlock toggle state",
-      t_shrink_log: "Shrink logcat", s_shrink_log: "64K buffer",
+      t_shrink_log: "Shrink logcat", s_shrink_log: "256K buffer",
       t_debug_log: "Debug log", s_debug_log: "susfs enable_log + logs.txt"
     }
   };
@@ -187,7 +187,8 @@
       "echo \"@lock=$(getprop ro.boot.flash.locked 2>/dev/null)\"; " +
       "echo \"@marker=$([ -e /storage/emulated/0/..5.u.S ] && echo leak || echo clean)\"; " +
       "echo \"@krint=$([ -d /data/adb/modules/krintegrity ] && [ ! -f /data/adb/modules/krintegrity/disable ] && echo 1 || echo 0)\"; " +
-      "(. /data/adb/modules/krisufs/utils.sh; echo \"@umown=$(feature_owner kernel_umount)\") 2>/dev/null";
+      "(. /data/adb/modules/krisufs/utils.sh; echo \"@umown=$(feature_owner kernel_umount)\"; " +
+      "asb_owns_log_size && echo @logown=AutoSystemBoost) 2>/dev/null";
     out(probe).then(function (txt) { renderState(parseAt(txt)); });
 
     out("grep -v '^#' " + PERSIST + "/custom_sus_path_loop.txt 2>/dev/null").then(function (x) { $("ta-loop").value = x; });
@@ -242,6 +243,7 @@
       });
     }
     ownedBy("cfg_kernel_umount", s.umown);
+    ownedBy("cfg_shrink_log", s.logown);
   }
   // The boot scripts leave a setting to the module that owns it, so its switch only says where
   // the setting is made.

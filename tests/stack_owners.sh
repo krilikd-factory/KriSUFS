@@ -15,8 +15,9 @@ done
 : > "$M/krisufs/post-boot.sh"
 sed -e 's/^cfg_debug_log=.*/cfg_debug_log=1/' "$ROOT/config.sh" > "$T/adb/krisufs/config.sh"
 # Every stub writes its name and arguments to the same list.
-for c in susfs; do printf '#!/bin/sh\necho "%s $*" >> "%s/calls"\n' "$c" "$T" > "$B/$c"; done
+for c in susfs logcat resetprop inotifyd; do printf '#!/bin/sh\necho "%s $*" >> "%s/calls"\n' "$c" "$T" > "$B/$c"; done
 printf '#!/bin/sh\necho "ksud $*" >> "%s/calls"\n' "$T" > "$T/adb/ksud"
+printf '#!/bin/sh\n[ "$1" = persist.logd.size ] && cat "%s/logd_size" 2>/dev/null\n' "$T" > "$B/getprop"
 chmod +x "$B"/* "$T/adb/ksud"
 
 module() { # <id> <managedFeatures or nothing>
@@ -46,4 +47,18 @@ for f in disable remove; do
   rm -f "$M/krizygisk/$f"
 done
 
-echo "PASS stack owners: kernel_umount is left to the enabled module that declares it"
+# ---- the logcat size follows AutoSystemBoost while it sets one ----
+boot_completed
+called 'logcat -G 256K' || fail "without AutoSystemBoost the log is not resized"
+module AutoSystemBoost
+boot_completed
+called 'logcat -G 256K' || fail "AutoSystemBoost sets no log size, yet the switch is not applied"
+echo 65536 > "$T/logd_size"
+boot_completed
+grep -q '^logcat -G' "$T/calls" && fail "the log size AutoSystemBoost set was replaced"
+: > "$M/AutoSystemBoost/disable"
+boot_completed
+called 'logcat -G 256K' || fail "a disabled AutoSystemBoost still holds the log size"
+rm -f "$M/AutoSystemBoost/disable"
+
+echo "PASS stack owners: kernel_umount and the log size are left to the enabled module that sets them"
