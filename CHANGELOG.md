@@ -1,5 +1,14 @@
 # KriSUFS — Changelog
 
+## Unreleased
+
+### Changed
+- The kernel umount switch is left to the enabled module that declares it (KriZygisk), and the
+  phantom-process limit to AutoSystemBoost; the WebUI names the owner.
+
+### Fixed
+- The WebUI names the real size of the logcat switch: 256K, not 64K.
+
 ## v0.1.1
 
 Tuning pass driven by a real OnePlus / ColorOS (Android 17, GKI android16-6.12,
