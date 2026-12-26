@@ -56,14 +56,12 @@ feature_owner() {   # <feature>
 	return 1
 }
 
-# AutoSystemBoost has its own user-facing settings for some of what KriSUFS also sets; while it
-# runs, those are the ones that count.
+# AutoSystemBoost has its own user-facing setting for the phantom-process limit; while it is
+# enabled, that is the one that counts.
 asb_enabled() {
 	_ab="${MODULES_DIR}/AutoSystemBoost"
 	[ -d "${_ab}" ] && [ ! -f "${_ab}/disable" ] && [ ! -f "${_ab}/remove" ]
 }
-# With its log feature off ASB sets no size, and then the KriSUFS switch still applies.
-asb_owns_log_size() { asb_enabled && [ -n "$(getprop persist.logd.size 2>/dev/null)" ]; }
 
 # --- stable, KMI-consistent uname (cached in config.sh) ----------------------
 # Spoof uname -r to a stock-looking GKI string whose android<rel>-<sublevel>

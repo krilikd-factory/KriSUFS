@@ -30,11 +30,9 @@ ksu_feature avc_spoof     "${cfg_avc_log_spoof}"
 
 # shrink the logcat ring buffer: small enough to limit a scraper's window, but not
 # so small it starves AutoSystemBoost's log-based features (64K did; 256K is the
-# stack-friendly floor). ASB's own log level wins: a live resize would undo it.
-if [ "${cfg_shrink_log}" = "1" ]; then
-	if asb_owns_log_size; then ksufs_log "logcat size: owned by AutoSystemBoost"
-	else logcat -G 256K 2>/dev/null; fi
-fi
+# stack-friendly floor). Runs next to ASB as well: it only sets persist.logd.size, which logd
+# ignores on phones since Android 13, so this command is what really sets the buffer.
+[ "${cfg_shrink_log}" = "1" ] && logcat -G 256K 2>/dev/null
 
 # hide the adb control socket
 [ "${cfg_hide_adb_socket}" = "1" ] && sus_path_loop "/dev/socket/adbd"

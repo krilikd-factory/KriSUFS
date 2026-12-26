@@ -50,22 +50,21 @@ for f in disable remove; do
   rm -f "$M/krizygisk/$f"
 done
 
-# ---- the logcat size follows AutoSystemBoost while it sets one ----
+# ---- the logcat size stays with KriSUFS: logd takes none from the property AutoSystemBoost sets ----
 boot_completed
 called 'logcat -G 256K' || fail "without AutoSystemBoost the log is not resized"
 module AutoSystemBoost
+echo 32K > "$T/logd_size"
 boot_completed
-called 'logcat -G 256K' || fail "AutoSystemBoost sets no log size, yet the switch is not applied"
-echo 65536 > "$T/logd_size"
+called 'logcat -G 256K' || fail "the shrink switch does nothing next to AutoSystemBoost"
+set_cfg cfg_shrink_log 0
 boot_completed
-grep -q '^logcat -G' "$T/calls" && fail "the log size AutoSystemBoost set was replaced"
-: > "$M/AutoSystemBoost/disable"
-boot_completed
-called 'logcat -G 256K' || fail "a disabled AutoSystemBoost still holds the log size"
+grep -q '^logcat -G' "$T/calls" && fail "the log was resized with the switch off"
 
-# ---- so does the phantom-process limit ----
+# ---- the phantom-process limit follows AutoSystemBoost while it is enabled ----
 phantom='resetprop -n persist.sys.fflag.override.settings_enable_monitor_phantom_procs false'
 set_cfg cfg_hide_ksu_dirs 0
+: > "$M/AutoSystemBoost/disable"
 late_stage
 called "$phantom" || fail "a disabled AutoSystemBoost still holds the phantom-process limit"
 rm -f "$M/AutoSystemBoost/disable"
@@ -73,4 +72,4 @@ late_stage
 called "$phantom" && fail "the phantom-process choice made in AutoSystemBoost was overridden"
 grep -q '^ksud module config set override.description' "$T/calls" || fail "the late stage stopped early"
 
-echo "PASS stack owners: kernel_umount, the log size and the phantom-process limit are left to the enabled module that sets them"
+echo "PASS stack owners: kernel_umount and the phantom-process limit are left to the enabled module that sets them, the log size is not"
