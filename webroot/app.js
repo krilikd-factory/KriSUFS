@@ -15,7 +15,7 @@
   var LANGS = { ru: "Русский", en: "English" };
   var I = {
     ru: {
-      brand_sub: "Всевидящий страж", loading: "Чтение состояния…",
+      brand_sub: "Всевидящий страж", motto: "Око Великого Архитектора бдит — KriSUFS наблюдает", loading: "Чтение состояния…",
       v_active: "ЗАЩИТА АКТИВНА", v_partial: "ЧАСТИЧНО", v_off: "НЕ РАБОТАЕТ",
       d_active: "SUSFS подключён, ядро скрыто", d_partial: "SUSFS отвечает, но не все фичи включены",
       d_off: "Ядро без поддержки SUSFS или модуль не активен",
@@ -57,7 +57,7 @@
       t_debug_log: "Отладочный лог", s_debug_log: "susfs enable_log + logs.txt"
     },
     en: {
-      brand_sub: "All-Seeing Ward", loading: "Reading state…",
+      brand_sub: "All-Seeing Ward", motto: "The Great Architect's Eye is vigilant — KriSUFS watches", loading: "Reading state…",
       v_active: "WARD ACTIVE", v_partial: "PARTIAL", v_off: "NOT WORKING",
       d_active: "SUSFS attached, kernel hidden", d_partial: "SUSFS responds but not all features are on",
       d_off: "Kernel lacks SUSFS or the module is inactive",
@@ -288,16 +288,29 @@
     el.classList.remove("hidden"); clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.add("hidden"); }, 2600);
   }
+  function moveInd() {
+    var bar = document.querySelector(".tabbar"); if (!bar) return;
+    var on = bar.querySelector("button.is-active"), ind = bar.querySelector(".tab-ind");
+    if (!on || !ind) return;
+    ind.style.setProperty("--ind-w", on.offsetWidth + "px");
+    ind.style.setProperty("--ind-x", on.offsetLeft + "px");
+  }
   function setTab(name) {
     ["status", "settings", "lists"].forEach(function (n) { $("v-" + n).hidden = n !== name; });
     $$(".tabbar button").forEach(function (b) {
-      if (b.getAttribute("data-tab") === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      var on = b.getAttribute("data-tab") === name;
+      b.classList.toggle("is-active", on);
+      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
+    moveInd();
   }
   var THEMES = ["dark", "light", "glass"], THEME_ICO = { dark: "#i-moon", light: "#i-sun", glass: "#i-glass" };
+  var BAR = { dark: "#000000", light: "#eef3f0", glass: "#03100c" };
   function applyTheme(th) {
     document.documentElement.setAttribute("data-theme", th);
     $("theme-ico").setAttribute("href", THEME_ICO[th]);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute("content", BAR[th] || "#000000");
     localStorage.setItem("krisufs_theme", th);
   }
   function buildLangMenu() {
@@ -326,6 +339,9 @@
     document.addEventListener("click", function () { $("lang-menu").classList.remove("open"); });
     $("btn-reload").addEventListener("click", function () { loadState(); toast(t("saved")); });
     $$(".tabbar button").forEach(function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tab")); }); });
+    moveInd();
+    requestAnimationFrame(function () { var bar = document.querySelector(".tabbar"); if (bar) bar.classList.add("ind-anim"); });
+    window.addEventListener("resize", moveInd);
     $("btn-uname-save").addEventListener("click", saveUname);
     $("btn-lists-save").addEventListener("click", saveLists);
     $("btn-log").addEventListener("click", function () {
