@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. v1.0.1'
+        required: true
+      private_chat:
+        description: 'Also deliver the build to this private Telegram chat id (optional)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Shared family bot (org-level Actions secrets). Without the token the
+      # Telegram steps are skipped and the release still publishes.
+      TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve tag
+        id: v
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tag='${{ github.event.inputs.tag }}'
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Check module.prop version
+        run: |
+          mp="$(sed -n 's/^version=//p' module.prop | head -1)"
+          echo "module.prop=$mp  tag=${{ steps.v.outputs.tag }}"
+          if [ "$mp" != "${{ steps.v.outputs.tag }}" ]; then
+            echo "::warning::module.prop version ($mp) does not match tag (${{ steps.v.outputs.tag }})"
+          fi
+
+      - name: Build flashable zip
+        run: |
+          chmod +x scripts/build-zip.sh
+          scripts/build-zip.sh "KriSUFS-${{ steps.v.outputs.tag }}.zip"
+
+      - name: Publish release
+        id: release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          name: KriSUFS ${{ steps.v.outputs.tag }}
+          body_path: CHANGELOG.md
+          files: KriSUFS-${{ steps.v.outputs.tag }}.zip
+          fail_on_unmatched_files: true
+
+      # ---- Telegram (runs on the GitHub runner; the build sandbox cannot) ----
+      - name: Announce in the group
+        if: ${{ env.TG_TOKEN != '' }}
+        env:
+          # Org-level secret used across the family; falls back to the handle.
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID != '' && secrets.TELEGRAM_CHAT_ID || '@KRILIKD' }}
+          # Optional dedicated forum topic for KriSUFS; General topic if unset.
+          TG_TOPIC: ${{ secrets.TELEGRAM_TOPIC_KRISUFS }}
+          RELEASE_URL: ${{ steps.release.outputs.url }}
+        run: python3 .github/scripts/tg_send.py "KriSUFS-${{ steps.v.outputs.tag }}.zip" "${{ steps.v.outputs.tag }}"
+
+      - name: Deliver to a private chat
+        if: ${{ env.TG_TOKEN != '' && github.event_name == 'workflow_dispatch' && github.event.inputs.private_chat != '' }}
+        env:
+          TG_CHAT: ${{ github.event.inputs.private_chat }}
+          RELEASE_URL: ${{ steps.release.outputs.url }}
+        run: python3 .github/scripts/tg_send.py "KriSUFS-${{ steps.v.outputs.tag }}.zip" "${{ steps.v.outputs.tag }}"

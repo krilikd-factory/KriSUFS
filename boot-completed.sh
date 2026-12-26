@@ -1,0 +1,38 @@
+#!/system/bin/sh
+# KriSUFS — boot-completed stage. Flip the KernelSU features (they are only
+# honoured once ksud is up) and launch the late path-hiding pass.
+# shellcheck shell=sh disable=SC2154
+MODDIR=${0%/*}
+KSUD=/data/adb/ksud
+PERSIST=/data/adb/krisufs
+
+[ -f "${MODDIR}/utils.sh" ] && . "${MODDIR}/utils.sh"
+[ -f "${PERSIST}/config.sh" ] && . "${PERSIST}/config.sh"
+
+ksu_feature() {   # <name> <0|1>
+	if [ "$2" = "1" ]; then "${KSUD}" feature set "$1" 1 2>/dev/null
+	else "${KSUD}" feature set "$1" 0 2>/dev/null; fi
+}
+ksu_feature su_compat     "${cfg_su_compat}"
+ksu_feature kernel_umount "${cfg_kernel_umount}"
+ksu_feature selinux_hide  "${cfg_selinux_hide}"
+# AVC spoof: the working lever on KernelSU-Next is the native ksud feature
+# (ID 10003). The susfs enable_avc_log_spoofing call in post-fs-data is kept as a
+# fallback for kernels that compile that susfs feature instead.
+ksu_feature avc_spoof     "${cfg_avc_log_spoof}"
+"${KSUD}" feature save 2>/dev/null
+
+# shrink the logcat ring buffer: small enough to limit a scraper's window, but not
+# so small it starves AutoSystemBoost's log-based features (64K did; 256K is the
+# stack-friendly floor).
+[ "${cfg_shrink_log}" = "1" ] && logcat -G 256K 2>/dev/null
+
+# hide the adb control socket
+[ "${cfg_hide_adb_socket}" = "1" ] && sus_path_loop "/dev/socket/adbd"
+
+update_desc "Waiting for late stage ⏱️"
+
+# late path-hiding pass (backgrounded; waits for /sdcard to settle)
+sh "${MODDIR}/post-boot.sh" &
+
+ksufs_log "boot-completed done"

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="icon.svg">
+<title>KriSUFS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== inline SVG sprite ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-logo" viewBox="0 0 64 64">
+    <path d="M12 32 C20 21 44 21 52 32 C44 43 20 43 12 32 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="32" cy="32" r="7.5" fill="currentColor"/>
+    <circle cx="32" cy="32" r="3" fill="#02130e"/>
+  </symbol>
+  <symbol id="i-eye" viewBox="0 0 48 48">
+    <path d="M6 24 C13 14 35 14 42 24 C35 34 13 34 6 24 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="24" cy="24" r="6" fill="currentColor"/>
+    <circle cx="24" cy="24" r="2.4" fill="#02130e"/>
+  </symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1111.2 3 6.6 6.6 0 0021 12.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></g></symbol>
+  <symbol id="i-glass" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 13c4 0 4-3 8-3s4 3 8 3" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".7"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-.9 4.6M20 5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-status" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0118 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 12l4-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7h12M8 12h12M8 17h12"/><circle cx="4" cy="7" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="17" r="1"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 4v5h7V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div id="app">
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></div>
+      <div class="brand-text">
+        <div class="brand-name">KRISUFS</div>
+        <div class="brand-sub" id="brand-ver" data-i18n="brand_sub">All-Seeing Ward</div>
+      </div>
+    </div>
+    <button class="hdr-btn" id="btn-theme" aria-label="Theme"><svg viewBox="0 0 24 24"><use id="theme-ico" href="#i-moon"/></svg></button>
+    <div class="pop">
+      <button class="hdr-btn" id="btn-lang" aria-label="Language" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-globe"/></svg></button>
+      <div class="pop-menu" id="lang-menu" role="menu"></div>
+    </div>
+    <button class="hdr-btn" id="btn-reload" aria-label="Reload"><svg viewBox="0 0 24 24"><use href="#i-refresh"/></svg></button>
+  </header>
+
+  <main>
+    <!-- ===================== STATUS ===================== -->
+    <section class="view" id="v-status">
+      <div class="hero tone-neutral" id="hero">
+        <img class="hero-seal" src="seal.svg" alt="" aria-hidden="true">
+        <div class="hero-eye"><svg viewBox="0 0 48 48"><use href="#i-eye"/></svg></div>
+        <div class="hero-verdict sk" id="hero-verdict">————</div>
+        <div class="hero-desc" id="hero-desc" data-i18n="loading">Чтение состояния…</div>
+        <div class="hero-chips" id="hero-chips">
+          <span class="chip" id="chip-susfs"><span class="dot"></span>SUSFS</span>
+          <span class="chip" id="chip-umount"><span class="dot"></span>UMOUNT</span>
+          <span class="chip" id="chip-clean"><span class="dot"></span>CLEAN</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-status"/></svg><h2 data-i18n="c_state">Состояние</h2></div>
+        <div class="card-rule"></div>
+        <div class="card-body">
+          <div class="kv"><span class="k" data-i18n="k_susfs">SUSFS</span><span class="v mono" id="st-susfs">—</span></div>
+          <div class="kv"><span class="k" data-i18n="k_variant">Вариант</span><span class="v mono" id="st-variant">—</span></div>
+          <div class="kv"><span class="k" data-i18n="k_features">Фичи ядра</span><span class="v mono" id="st-features">—</span></div>
+          <div class="kv"><span class="k" data-i18n="k_kernel">Ядро</span><span class="v mono" id="st-kernel">—</span></div>
+          <div class="kv"><span class="k" data-i18n="k_uname">uname</span><span class="v mono" id="st-uname">—</span></div>
+          <div class="kv"><span class="k" data-i18n="k_boot">Verified boot</span><span class="v" id="st-boot">—</span></div>
+          <div class="kv"><span class="k" data-i18n="k_marker">Маркер ..5.u.S</span><span class="v" id="st-marker">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SETTINGS ===================== -->
+    <section class="view" id="v-settings" hidden>
+      <div class="card">
+        <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-shield"/></svg><h2 data-i18n="c_core">Основное скрытие</h2></div>
+        <div class="card-rule"></div>
+        <div class="card-body" id="grp-core"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-shield"/></svg><h2 data-i18n="c_props">Загрузчик и свойства</h2></div>
+        <div class="card-rule"></div>
+        <div class="card-body" id="grp-props"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-shield"/></svg><h2 data-i18n="c_adv">Расширенное</h2></div>
+        <div class="card-rule"></div>
+        <div class="card-body" id="grp-adv">
+          <div id="grp-adv-rows"></div>
+          <div class="row-div"></div>
+          <div class="field"><label data-i18n="f_uname_r">uname kernel release</label><input class="input" id="in-uname-r" placeholder="default"></div>
+          <div class="field"><label data-i18n="f_uname_v">uname kernel version</label><input class="input" id="in-uname-v" placeholder="default"></div>
+          <button class="btn" id="btn-uname-save"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span class="spin"></span><span data-i18n="b_save_uname">Сохранить uname</span></button>
+        </div>
+      </div>
+      <p class="note warn" data-i18n="reboot_note">Большинство изменений SUSFS применяются после перезагрузки.</p>
+    </section>
+
+    <!-- ===================== LISTS ===================== -->
+    <section class="view" id="v-lists" hidden>
+      <div class="card">
+        <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-list"/></svg><h2 data-i18n="c_lists">Свои пути</h2><span class="tail">susfs</span></div>
+        <div class="card-rule"></div>
+        <div class="card-body">
+          <p class="note" data-i18n="lists_note">По одному пути в строке. Строки с # игнорируются.</p>
+          <div class="field"><label>add_sus_path_loop</label><textarea class="area" id="ta-loop" spellcheck="false" placeholder="/data/local/tmp/foo"></textarea></div>
+          <div class="field"><label>add_sus_path</label><textarea class="area" id="ta-path" spellcheck="false"></textarea></div>
+          <div class="field"><label>add_sus_map</label><textarea class="area" id="ta-map" spellcheck="false"></textarea></div>
+          <div class="field"><label>kernel umount</label><textarea class="area" id="ta-umount" spellcheck="false"></textarea></div>
+          <button class="btn primary" id="btn-lists-save"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span class="spin"></span><span data-i18n="b_save_lists">Сохранить списки</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-info"/></svg><h2 data-i18n="c_about">О модуле</h2></div>
+        <div class="card-rule"></div>
+        <div class="card-body">
+          <div class="kv"><span class="k">KriSUFS</span><span class="v mono" id="ab-ver">—</span></div>
+          <div class="note" id="ab-credits">
+            built on <b>SUSFS</b> (simonpunk) &amp; <b>KernelSU</b> (tiann)<br>
+            packaged by <b>krilikd</b> · see CREDITS.md
+          </div>
+          <button class="btn ghost" id="btn-log"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-list"/></svg><span data-i18n="b_log">Показать лог</span></button>
+          <pre class="log" id="logbox" hidden></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" role="tablist">
+    <button data-tab="status" aria-current="page"><svg class="tab-ico" viewBox="0 0 24 24"><use href="#i-status"/></svg><span class="tab-label" data-i18n="tab_status">Статус</span></button>
+    <button data-tab="settings"><svg class="tab-ico" viewBox="0 0 24 24"><use href="#i-shield"/></svg><span class="tab-label" data-i18n="tab_settings">Защита</span></button>
+    <button data-tab="lists"><svg class="tab-ico" viewBox="0 0 24 24"><use href="#i-list"/></svg><span class="tab-label" data-i18n="tab_lists">Списки</span></button>
+  </nav>
+</div>
+
+<div class="toast hidden" id="toast"><svg viewBox="0 0 24 24"><use id="toast-ico" href="#i-check"/></svg><span id="toast-txt"></span></div>
+
+<script src="kernelsu.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

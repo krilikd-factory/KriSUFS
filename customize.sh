@@ -1,0 +1,104 @@
+#!/system/bin/sh
+# KriSUFS installer. shellcheck shell=sh disable=SC2154
+SUSFS=/data/adb/ksu/bin/susfs
+MODULES_DIR=/data/adb/modules
+PERSIST=/data/adb/krisufs
+DEST_BIN=/data/adb/ksu/bin
+
+ui_print ""
+ui_print "        .-\"\"\"\"\"-."
+ui_print "      .'  ( o )  '.      K r i S U F S"
+ui_print "     (   \`-...-'   )     the warded eye"
+ui_print "      '.         .'"
+ui_print "        '-.....-'"
+ui_print ""
+
+# ---- compatibility ----------------------------------------------------------
+if [ -z "${KSU}" ]; then
+	abort "! KriSUFS is for KernelSU (or a fork) only."
+fi
+if [ "${ARCH}" != "arm64" ]; then
+	abort "! Only arm64 is supported."
+fi
+if [ ! -d "${DEST_BIN}" ]; then
+	abort "! ${DEST_BIN} not found — is KernelSU set up?"
+fi
+
+# load helpers
+[ -f "${MODPATH}/utils.sh" ] && . "${MODPATH}/utils.sh"
+
+# ---- install the SUSFS CLI --------------------------------------------------
+# NEVER clobber a CLI that is already there unless ours is strictly better: a
+# CLI/kernel ABI mismatch makes every susfs call fail silently (2>/dev/null) and
+# would break ASB's add_sus_kstat and KriZygisk's susfs probe too. Keep the
+# installed (kernel-matched) one; replace it only when it is missing, or when ours
+# adds add_sus_mount that the installed one lacks.
+chmod 0755 "${MODPATH}/tools/susfs" 2>/dev/null
+cli_has() { { "$1"; "$1" --help; } 2>&1 | grep -q "$2"; }
+if [ ! -x "${DEST_BIN}/susfs" ]; then
+	ui_print "- Installing SUSFS CLI into ${DEST_BIN}"
+	cp -f "${MODPATH}/tools/susfs" "${DEST_BIN}/susfs"
+elif cli_has "${MODPATH}/tools/susfs" add_sus_mount && ! cli_has "${DEST_BIN}/susfs" add_sus_mount; then
+	ui_print "- Upgrading SUSFS CLI (bundled one adds add_sus_mount)"
+	cp -f "${MODPATH}/tools/susfs" "${DEST_BIN}/susfs"
+else
+	ui_print "- Keeping the installed SUSFS CLI (kernel-matched)"
+fi
+chmod 0755 "${DEST_BIN}/susfs"
+ln -sf "${DEST_BIN}/susfs" "${DEST_BIN}/ksu_susfs"   # compatibility alias
+
+susfs_version=$("${DEST_BIN}/susfs" show version 2>/dev/null)
+susfs_variant=$("${DEST_BIN}/susfs" show variant 2>/dev/null)
+case "${susfs_version}" in
+	v2.2.0|v2.3.0|v2.4.0|v2.5.0|v2.*)
+		ui_print "  SUSFS ${susfs_version} (${susfs_variant}) detected" ;;
+	"")
+		ui_print "  ! Could not query SUSFS version — the kernel may lack SUSFS."
+		ui_print "  ! Installing anyway; check the WebUI status after reboot." ;;
+	*)
+		ui_print "  ! Unexpected SUSFS version '${susfs_version}'; continuing." ;;
+esac
+
+# ---- one SUSFS manager at a time -------------------------------------------
+for other in brene susfs4ksu susfs_manager ReSuSFS; do
+	if [ -d "${MODULES_DIR}/${other}" ] && [ "${other}" != krisufs ]; then
+		touch "${MODULES_DIR}/${other}/disable" 2>/dev/null &&
+			ui_print "  Disabled competing SUSFS module: ${other}"
+	fi
+done
+
+# ---- persistent data dir ----------------------------------------------------
+ui_print "- Preparing ${PERSIST}"
+mkdir -p "${PERSIST}/fake_files"
+cp -pf "${DEST_BIN}/susfs" "${PERSIST}/susfs"   # keep a copy to restore each boot
+
+for f in custom_sus_path.txt custom_sus_path_loop.txt custom_sus_map.txt custom_kernel_umount.txt; do
+	[ -f "${PERSIST}/${f}" ] || { : >"${PERSIST}/${f}"; ui_print "  + ${f}"; }
+done
+
+# seed config.sh, or merge any new keys into an existing one (keep user values)
+if [ ! -f "${PERSIST}/config.sh" ]; then
+	cp "${MODPATH}/config.sh" "${PERSIST}/config.sh"
+	ui_print "  + config.sh (defaults)"
+else
+	while IFS='=' read -r key _; do
+		case "${key}" in ''|\#*|' '*) continue ;; esac
+		grep -q "^${key}=" "${PERSIST}/config.sh" 2>/dev/null || {
+			grep "^${key}=" "${MODPATH}/config.sh" >>"${PERSIST}/config.sh"
+			ui_print "  + new key ${key}"
+		}
+	done <"${MODPATH}/config.sh"
+fi
+. "${PERSIST}/config.sh" 2>/dev/null
+update_date
+
+chmod 0755 "${MODPATH}/post-fs-data.sh" "${MODPATH}/boot-completed.sh" \
+	"${MODPATH}/post-boot.sh" "${MODPATH}/action.sh" 2>/dev/null
+
+# hot-install support (apply without reboot where the manager offers it)
+[ "${KSU_HAS_HOT_INSTALL}" = "true" ] && export MODULE_HOT_INSTALL_REQUEST=true
+
+update_desc "Waiting for reboot ⏱️"
+ui_print ""
+ui_print "  Installed. Reboot, then open the KriSUFS WebUI."
+ui_print ""

@@ -1,0 +1,68 @@
+name: Bug report / Отчёт об ошибке
+description: Report errors or unexpected behavior. / Сообщить об ошибке или неожиданном поведении.
+labels: [bug]
+title: "[Bug] Short description / Краткое описание"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue for KriSUFS! Please fill in the details below. Keep the title in English.
+
+        **Do not paste or attach logs here** — issues are public. If a log is needed, send it privately to [@KRILIKD_AI](https://t.me/KRILIKD_AI) or to the [Bugs topic](https://t.me/KRILIKD/3); the bot answers with a log number — write that number below.
+
+        Спасибо за отчёт по KriSUFS! Заполните поля ниже. Заголовок — на английском. **Не прикладывайте логи здесь** (issue публичны): отправьте лог боту [@KRILIKD_AI](https://t.me/KRILIKD_AI) в личку или в тему [Bugs](https://t.me/KRILIKD/3) и укажите номер лога ниже.
+  - type: textarea
+    attributes:
+      label: Steps to reproduce / Шаги для повторения
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behaviour / Ожидаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Actual behaviour / Фактическое поведение
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: KriSUFS version / Версия KriSUFS
+      placeholder: e.g. v0.1.1
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Root manager & version / Root-менеджер и версия
+      description: KernelSU or a fork, with the exact version. / KernelSU или форк, с точной версией.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Kernel & SUSFS version / Версия ядра и SUSFS
+      description: e.g. GKI android16-6.12, SUSFS v2.4.0 (and whether it is a KRILIKD kernel). / Напр. GKI android16-6.12, SUSFS v2.4.0 (и KRILIKD-ядро ли).
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Device & firmware / Устройство и прошивка
+      placeholder: e.g. OnePlus, ColorOS, Android 17
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: KernelSU umount setting & other stack modules / Настройка umount и другие модули стека
+      description: "\"Umount modules\" ON/OFF, and which of the stack (KRINTEGRITY, KriZygisk, ASB) is installed. / «Размонтировать модули» вкл/выкл и какие модули стека установлены."
+    validations:
+      required: false
+  - type: input
+    attributes:
+      label: Log number (from the bot) / Номер лога (от бота)
+      placeholder: Never paste the log itself. / Сам лог не прикладывайте.
+    validations:
+      required: false

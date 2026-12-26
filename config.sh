@@ -1,0 +1,62 @@
+# KriSUFS configuration — sourced by the boot scripts and edited by the WebUI.
+# 1 = on, 0 = off. Keep it lean: these are the toggles that actually move the
+# needle for KernelSU + SUSFS root hiding. shellcheck shell=sh disable=SC2034
+#
+# DESIGN — best lightness<->hiding ratio:
+#   KriSUFS is tuned for KernelSU "Umount modules" = OFF (the lightest setting:
+#   no per-app umount storm on every app launch, modules stay functional). It
+#   hides SURGICALLY through SUSFS instead — near-zero runtime cost. Keep the
+#   KSU manager's "Umount modules" OFF and "Kernel umount" ON; KriSUFS does the
+#   rest. (Complete module-MOUNT hiding under umount-OFF uses susfs add_sus_mount
+#   when the installed susfs CLI exposes it — see cfg_hide_module_mounts.)
+
+# ---- core hiding (on by default) -------------------------------------------
+cfg_su_compat=1              # ksud: userspace su compatibility
+cfg_kernel_umount=1         # ksud: kernel-side umount (isolated procs + opted-in apps)
+cfg_selinux_hide=1          # ksud: hide KernelSU's SELinux modifications
+cfg_hide_sus_mounts=1       # susfs: hide sus mounts from non-root processes
+cfg_avc_log_spoof=1         # ksud avc_spoof (+ susfs fallback): hide the 'su' avc domain
+cfg_spoof_uname=1           # susfs: spoof uname() release/version, KMI-matched to
+                            #   /proc/version. NOTE: susfs cannot spoof /proc/version
+                            #   itself, so the kernel's -KRILIKD localversion stays
+                            #   there; full-string cross-checks still see it. A/B this
+                            #   with krilikd_ab.sh; the clean fix is kernel LOCALVERSION.
+cfg_hide_data_adb=1         # susfs: hide /data/adb (the #1 app-visible root tell)
+cfg_hide_ksu_dirs=1         # remove manager app dirs + ..5.u.S from /sdcard
+cfg_hide_adb_socket=1       # hide /dev/socket/adbd
+cfg_hide_tmp=1              # hide entries under /data/local/tmp
+cfg_hide_sdcard=1           # hide non-standard /sdcard/Android entries
+
+# ---- module & map hiding (on by default; capability-aware) ------------------
+cfg_hide_zygisk_maps=1      # susfs: sus_map the stack's zygisk .so (KriZygisk et al.)
+cfg_hide_module_mounts=1    # susfs: sus_mount the stack's own module/bind mounts
+                            #   (only when the susfs CLI exposes add_sus_mount;
+                            #    otherwise a safe no-op — never sus_path OEM files)
+cfg_hide_oplusex_overlays=0 # cosmetic: sus_mount the ColorOS oplusex overlays so
+                            #   Native Detector stops listing them. OFF: they are a
+                            #   genuine stock false positive. Needs add_sus_mount.
+
+# ---- bootloader / property spoofing (on by default) ------------------------
+cfg_spoof_props=1           # verified boot + ro.debuggable/secure/tags/keys...
+cfg_spoof_patch_os=1        # ro.build.version.security_patch -> current
+cfg_spoof_patch_vendor=1    # ro.vendor.build.security_patch -> current
+
+# ---- quality of life (on by default) ---------------------------------------
+cfg_shrink_log=1            # shrink logcat ring buffer to 256K (small enough to
+                            #   limit a scraper, large enough not to starve ASB logs)
+cfg_disable_child_restrict=1 # disable phantom-process monitor restrictions
+cfg_hide_oem_unlock=1       # hide the OEM-unlock toggle state
+
+# ---- advanced (off by default) ---------------------------------------------
+cfg_uid_filter=0            # susfs: priority uid filter for all apps (uid>=10000)
+cfg_custom_uname=0          # use the two values below instead of auto uname
+cfg_uname_release=default
+cfg_uname_version=default
+cfg_debug_log=0            # write susfs enable_log + KriSUFS logs.txt
+
+# ---- caches (filled automatically; do not edit) ----------------------------
+CFG_YEAR=''
+CFG_MONTH=''
+CFG_DAY=''
+CFG_UNAME_REL=''            # stable spoofed uname() release (KMI-matched to /proc/version)
+CFG_UNAME_VER=''            # stable spoofed uname version
