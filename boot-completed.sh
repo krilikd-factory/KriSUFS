@@ -39,7 +39,7 @@ ksu_feature avc_spoof     "${cfg_avc_log_spoof}"
 
 update_desc "Waiting for late stage ⏱️"
 
-# late path-hiding pass (backgrounded; waits for /sdcard to settle)
+# late path-hiding pass (backgrounded): core hiding runs at once, the /sdcard sweep waits for unlock
 sh "${MODDIR}/post-boot.sh" &
 
 ksufs_log "boot-completed done"

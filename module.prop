@@ -1,7 +1,7 @@
 id=krisufs
 name=KriSUFS 👁
-version=v0.1.1
-versionCode=101
+version=v0.1.2
+versionCode=102
 author=krilikd
 description=Lean SUSFS root-hiding for KernelSU — the essentials only, driven by a masonic WebUI. Sus-path/mount hiding, kernel umount, uname + property spoofing, SELinux/AVC hiding. Built on SUSFS; upstream credited in CREDITS.md.
 updateJson=https://raw.githubusercontent.com/krilikd-factory/KriSUFS/main/update.json

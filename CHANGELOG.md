@@ -1,12 +1,22 @@
 # KriSUFS — Changelog
 
-## Unreleased
+## v0.1.2
+
+Boot-stage robustness pass. The late stage no longer couples the storage-independent
+root-tell hiding to primary storage, and the `/sdcard` marker sweep now survives a
+first unlock that lands later than the old 60 s window.
 
 ### Changed
 - The kernel umount switch is left to the enabled module that declares it (KriZygisk), and the
   phantom-process limit to AutoSystemBoost; the WebUI names the owner.
 
 ### Fixed
+- The late stage hides `/data/adb` and the other storage-independent traces **immediately** instead
+  of behind the `/sdcard` wait: it is now split into part one (runs at once) and part two (the
+  `/sdcard` sweep + watches). Before, a slow first unlock delayed `/data/adb` hiding by up to a minute.
+- `/sdcard` cleaning survives a late unlock: on an FBE device primary storage mounts only after the
+  first unlock, so the old 60 s wait gave up and the marker sweep + inotify watches never ran until
+  the next reboot. Part two now waits generously for storage before that pass.
 - The WebUI names the real size of the logcat switch: 256K, not 64K.
 - `/sdcard` is kept clean after boot too: `remove_markers.sh` was installed without the execute bit, so the
   inotify watches could not run it and only the sweep at boot worked.

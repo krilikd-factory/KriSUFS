@@ -1,6 +1,13 @@
 #!/system/bin/sh
-# KriSUFS — late stage. Path/marker hiding that needs /sdcard mounted and apps'
-# data dirs present. shellcheck shell=sh disable=SC2154
+# KriSUFS — late stage, launched in the background from boot-completed.sh.
+# Two parts, on purpose:
+#   Part 1 needs nothing from /sdcard and runs AT ONCE, so /data/adb and the other
+#     storage-independent root tells are hidden the moment ksud is up.
+#   Part 2 is the /sdcard marker sweep and the inotify watches. On an FBE device
+#     primary storage mounts only after the first unlock, which can be far later
+#     than boot, so it waits generously for /sdcard — and because it is Part 2 it
+#     never holds Part 1 up.
+# shellcheck shell=sh disable=SC2154
 MODDIR=${0%/*}
 SUSFS=/data/adb/ksu/bin/susfs
 PERSIST=/data/adb/krisufs
@@ -9,8 +16,17 @@ SD=/storage/emulated/0
 [ -f "${MODDIR}/utils.sh" ] && . "${MODDIR}/utils.sh"
 [ -f "${PERSIST}/config.sh" ] && . "${PERSIST}/config.sh"
 
-# wait for primary storage
-_n=0; until [ -e "${SD}/Android" ] || [ "${_n}" -ge 60 ]; do sleep 1; _n=$((_n+1)); done
+_load() {   # <file> <fn>
+	[ -f "$1" ] || return 0
+	while IFS= read -r line || [ -n "${line}" ]; do
+		case "${line}" in ''|\#*|' '*) continue ;; esac
+		"$2" "${line}"
+	done <"$1"
+}
+
+# ============================================================================
+# Part 1 — storage-independent; runs immediately (no /sdcard needed).
+# ============================================================================
 
 # re-apply property spoofing after boot (some props are re-set late by vendor init);
 # deferred to KRINTEGRITY when it is part of the stack.
@@ -25,23 +41,9 @@ fi
 # ---- hide /data/adb — the single most reliable app-visible root tell --------
 # /data is o+x, so any uid>=10000 app can stat /data/adb; on a stock device that
 # path does not exist. add_sus_path_loop ENOENTs it for umounted app procs and
-# re-applies on zygote spawn. Costs nothing until an app actually probes it.
+# re-applies on zygote spawn. Costs nothing until an app actually probes it. It
+# needs NO /sdcard, so it must run before (never behind) the storage wait.
 [ "${cfg_hide_data_adb}" = "1" ] && sus_path_loop "/data/adb"
-
-# ---- remove the "..5.u.S" susfs marker (one-shot; narrow watches below) ------
-# We deliberately do NOT inotify-watch the /sdcard ROOT: that fires on EVERY file
-# created anywhere on primary storage (every photo/download/app write) — a real
-# battery/latency cost for a marker that is created once at boot. The boot sweep
-# here plus the 3 narrow Android/{data,media,obb} watches cover the leak paths.
-rm -rf "${SD}/..5.u.S" "${SD}/Android/data/..5.u.S" "${SD}/Android/media/..5.u.S" "${SD}/Android/obb/..5.u.S" 2>/dev/null
-
-# ---- hide KernelSU manager directories on /sdcard ---------------------------
-if [ "${cfg_hide_ksu_dirs}" = "1" ]; then
-	sh "${MODDIR}/remove_markers.sh"
-	for sub in data media obb; do
-		inotifyd "${MODDIR}/remove_markers.sh" "${SD}/Android/${sub}":n 2>/dev/null &
-	done
-fi
 
 # ---- hide /data/local/tmp entries ------------------------------------------
 if [ "${cfg_hide_tmp}" = "1" ]; then
@@ -50,22 +52,7 @@ if [ "${cfg_hide_tmp}" = "1" ]; then
 	done
 fi
 
-# ---- hide non-standard /sdcard/Android entries (not data/media/obb) ----------
-if [ "${cfg_hide_sdcard}" = "1" ]; then
-	for i in "${SD}"/Android/*; do
-		case "${i##*/}" in data|media|obb) continue ;; esac
-		[ -e "${i}" ] && sus_path_loop "${i}"
-	done
-fi
-
 # ---- user custom lists ------------------------------------------------------
-_load() {   # <file> <fn>
-	[ -f "$1" ] || return 0
-	while IFS= read -r line || [ -n "${line}" ]; do
-		case "${line}" in ''|\#*|' '*) continue ;; esac
-		"$2" "${line}"
-	done <"$1"
-}
 _load "${PERSIST}/custom_sus_path.txt"      sus_path
 _load "${PERSIST}/custom_sus_path_loop.txt" sus_path_loop
 _load "${PERSIST}/custom_sus_map.txt"       sus_map
@@ -96,4 +83,41 @@ update_date
 # `-c --force` can flush/race KRINTEGRITY's just-set attestation properties.
 stack_props_owned || resetprop -c --force 2>/dev/null
 update_desc "Active ✅"
-ksufs_log "post-boot done"
+ksufs_log "post-boot: core hiding up; waiting for /sdcard"
+
+# ============================================================================
+# Part 2 — needs /sdcard mounted (FBE: only after the first unlock).
+# Wait generously (old 60 s gave up before a late unlock, so the sweep + watches
+# never ran until the next reboot). Give up only after a long wait; the next boot
+# re-runs this stage regardless.
+# ============================================================================
+_n=0; until [ -e "${SD}/Android" ] || [ "${_n}" -ge 900 ]; do sleep 2; _n=$((_n+1)); done
+if [ ! -e "${SD}/Android" ]; then
+	ksufs_log "post-boot: /sdcard not mounted after wait; marker sweep + watches skipped until next boot"
+	exit 0
+fi
+
+# ---- remove the "..5.u.S" susfs marker (one-shot; narrow watches below) ------
+# We deliberately do NOT inotify-watch the /sdcard ROOT: that fires on EVERY file
+# created anywhere on primary storage (every photo/download/app write) — a real
+# battery/latency cost for a marker that is created once at boot. The boot sweep
+# here plus the 3 narrow Android/{data,media,obb} watches cover the leak paths.
+rm -rf "${SD}/..5.u.S" "${SD}/Android/data/..5.u.S" "${SD}/Android/media/..5.u.S" "${SD}/Android/obb/..5.u.S" 2>/dev/null
+
+# ---- hide KernelSU manager directories on /sdcard ---------------------------
+if [ "${cfg_hide_ksu_dirs}" = "1" ]; then
+	sh "${MODDIR}/remove_markers.sh"
+	for sub in data media obb; do
+		inotifyd "${MODDIR}/remove_markers.sh" "${SD}/Android/${sub}":n 2>/dev/null &
+	done
+fi
+
+# ---- hide non-standard /sdcard/Android entries (not data/media/obb) ----------
+if [ "${cfg_hide_sdcard}" = "1" ]; then
+	for i in "${SD}"/Android/*; do
+		case "${i##*/}" in data|media|obb) continue ;; esac
+		[ -e "${i}" ] && sus_path_loop "${i}"
+	done
+fi
+
+ksufs_log "post-boot: /sdcard swept, watches up"
