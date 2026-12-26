@@ -7,7 +7,6 @@ KRILIKD house style. It authors no kernel or attestation logic of its own.
 |-----------|-----------|--------|--------|
 | **SUSFS** | The kernel feature + userspace CLI (`susfs` / `ksu_susfs`) that does the actual hiding. KriSUFS bundles the CLI and drives it. | **simonpunk** | https://gitlab.com/simonpunk/susfs4ksu |
 | **KernelSU** | Root solution; `ksud` provides the `feature` and `kernel umount` subsystems KriSUFS toggles. | **tiann** & forks | https://github.com/tiann/KernelSU |
-| **BRENE** | Reference SUSFS module whose proven boot-stage logic informed KriSUFS's trimmed scripts. | **rrr333nnn333**, **simonpunk**, **KOWX712** | https://github.com/rrr333nnn333/BRENE |
 
 ### SUSFS CLI binary
 `tools/susfs` is the SUSFS userspace CLI from the SUSFS project (GPL-2.0),

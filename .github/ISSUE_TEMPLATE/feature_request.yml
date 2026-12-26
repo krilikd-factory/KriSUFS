@@ -1,0 +1,25 @@
+name: Feature request / Предложение
+description: Suggest an improvement for KriSUFS. / Предложить улучшение KriSUFS.
+labels: [enhancement]
+title: "[Idea] Short description / Краткое описание"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are also welcome in the [Offers topic](https://t.me/KRILIKD/51) (mention @KRILIKD_AI). KriSUFS stays lean — it adds the toggles that move the needle, not every possible one. / Идеи также можно в тему [Offers/Предложения](https://t.me/KRILIKD/51). KriSUFS держится лёгким — добавляем то, что реально влияет на скрытие.
+  - type: textarea
+    attributes:
+      label: What should KriSUFS do, and why / Что должен делать KriSUFS и зачем
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Which detector / tell does it address / Какой детектор или след это закрывает
+      description: What flags it today, and on which device. / Что сейчас это палит и на каком устройстве.
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Alternatives considered / Что рассматривали как альтернативу
+    validations:
+      required: false
