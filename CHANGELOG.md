@@ -1,6 +1,8 @@
 # KriSUSFS — Changelog
 
-## Unreleased
+## v0.1.4
+
+The rename takeover, now released, plus a solid language menu and fourteen more languages.
 
 ### Changed
 - **KriSUFS is now KriSUSFS**, after the kernel feature it drives. The module id is `krisusfs` and the
@@ -8,9 +10,15 @@
   and theme over, and the old module is removed at the reboot. The repository moved to
   `krilikd-factory/KriSUSFS`; old links lead there. If the settings cannot be copied, nothing old is
   deleted and the next install tries again. KriSUFS flashed next to KriSUSFS is switched off at boot.
+- The language menu is a solid, opaque two-column grid (KriZygisk style). It no longer lets the hero
+  and brand bleed through on the glass theme, where the WebView drops `backdrop-filter`, and taps lose
+  their delay (`touch-action: manipulation`).
 
 ### Added
 - The module's icon in KsuWebUI, WebUI X and similar apps.
+- Fourteen more interface languages (the KriZygisk set): the WebUI now speaks Russian, English,
+  Ukrainian, German, Spanish, French, Italian, Portuguese, Turkish, Indonesian, Vietnamese, Japanese,
+  Korean, Simplified and Traditional Chinese.
 
 ### Fixed
 - The name in the WebUI header fits on narrow screens.

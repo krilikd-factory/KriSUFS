@@ -25,6 +25,7 @@
   --bad-bg:radial-gradient(120% 120% at 50% -10%,rgba(255,122,122,.20),rgba(255,122,122,.03) 60%,transparent);
   --neutral-bg:radial-gradient(120% 120% at 50% -10%,rgba(138,163,154,.16),transparent 60%);
   --shadow:0 18px 40px -22px rgba(0,0,0,.9); --glass-blur:none; --seal-op:.10;
+  --panel:#0b1512; /* opaque base for pop-over menus (WebView drops backdrop-filter) */
 }
 html[data-theme="light"]{
   color-scheme:light;
@@ -38,6 +39,7 @@ html[data-theme="light"]{
   --bad-bg:radial-gradient(120% 120% at 50% -10%,rgba(194,59,59,.14),transparent 60%);
   --neutral-bg:radial-gradient(120% 120% at 50% -10%,rgba(90,111,103,.12),transparent 60%);
   --shadow:0 16px 36px -24px rgba(6,36,27,.4); --glass-blur:none; --seal-op:.07;
+  --panel:#ffffff;
 }
 html[data-theme="glass"]{
   color-scheme:dark;
@@ -50,6 +52,7 @@ html[data-theme="glass"]{
   --bad-bg:radial-gradient(120% 120% at 50% -10%,rgba(255,122,122,.24),transparent 62%);
   --neutral-bg:radial-gradient(120% 120% at 50% -10%,rgba(138,163,154,.2),transparent 62%);
   --shadow:0 20px 50px -24px rgba(0,0,0,.8); --glass-blur:saturate(170%) blur(18px); --seal-op:.13;
+  --panel:#0c1a15; /* solid even on glass, so the open menu never shows the hero through it */
 }
 html[data-theme="glass"] body{
   background:
@@ -66,7 +69,7 @@ body{
   -webkit-font-smoothing:antialiased;overscroll-behavior-y:none;
   padding-bottom:env(safe-area-inset-bottom);
 }
-button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 a{color:var(--accent)}
 ::selection{background:rgba(62,230,176,.3);color:#fff}
 
@@ -106,13 +109,19 @@ a{color:var(--accent)}
 .hdr-btn svg{width:20px;height:20px}
 .pop{position:relative}
 .pop-menu{
-  position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:150px;max-height:60vh;overflow:auto;
-  background:var(--bg-elev);border:1px solid var(--line);border-radius:var(--r-md);
-  box-shadow:var(--shadow);backdrop-filter:var(--glass-blur);padding:6px;display:none;
+  position:absolute;right:0;top:calc(100% + 8px);z-index:60;isolation:isolate;
+  min-width:234px;max-width:min(78vw,300px);max-height:60vh;overflow:auto;
+  display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;
+  /* Opaque base declared twice so a WebView that drops backdrop-filter still hides the hero
+     behind the menu (the bleed-through the owner flagged). KriZygisk-style 2-column grid. */
+  background:var(--panel);background-color:var(--panel);
+  border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 14px 34px rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none;
 }
-.pop-menu.open{display:block;animation:pop .18s var(--ease-out)}
-.pop-menu button{display:flex;width:100%;align-items:center;gap:8px;padding:10px 12px;border:0;background:transparent;border-radius:10px;font-size:14px;text-align:left}
-.pop-menu button[aria-current="true"]{background:var(--surface-hi);color:var(--accent);font-weight:700}
+.pop-menu.open{display:grid;animation:pop .18s var(--ease-out)}
+.pop-menu button{display:flex;width:100%;align-items:center;gap:8px;min-height:40px;padding:9px 12px;border:1px solid transparent;background:transparent;border-radius:10px;font-size:14px;text-align:left;touch-action:manipulation;transition:background .18s var(--ease),transform .1s var(--ease)}
+.pop-menu button:active{transform:scale(.97)}
+.pop-menu button[aria-current="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:var(--accent);font-weight:700;border-color:color-mix(in srgb,var(--accent) 34%,transparent)}
 @keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 
 main{flex:1;padding:4px var(--pad) 120px;display:flex;flex-direction:column;gap:14px}
