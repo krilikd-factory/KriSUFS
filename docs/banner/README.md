@@ -1,35 +1,32 @@
-# Banner, link row and Social preview
+# Cover, link row and Social preview
 
-## Module banner
+## The animated cover, the link row and `banner.png`
 
-`banner.png` (1024x400) is the card cover the root manager loads through `banner=` in
-`module.prop` (raw GitHub, `main`), and the picture on top of the README. It is a still of
-`docs/assets/readme-banner.svg`, the animated source.
+`docs/assets/readme-cover.svg` (1672x941, animated) is the picture on top of the README, in the look of
+the AutoSystemBoost, KriZygisk and KRILIKD Kernel covers. The eye looks at
+four traces of root one after another and each one fades into an empty outline.
+`docs/assets/readme-stack-1.svg` to `readme-stack-5.svg` join it from below: the five projects in the
+order of the layers, KriSUFS lit, each tile a link. `/banner.png` is the card cover the root manager loads through `banner=` in `module.prop`
+(raw GitHub, `main`): KernelSU Next draws it behind the whole card, so the name stands between the author
+line and the switch and the emblem under the switch, both clear of the card's text (`card-zones.txt` holds
+their boxes). None of them is part of the module ZIP.
 
-```sh
-sh docs/banner/render.sh
-```
-
-| File | What it does |
-|:---|:---|
-| `embed_mark.py` | puts the artwork of `webroot/icon.svg`, without its square background, into the middle of the ring; the mark is never redrawn by hand |
-| `render.js` | takes the still with Chromium (Node with `playwright`) |
-| `render.sh` | runs both, then writes `banner.png` with a 192-colour palette (Python with Pillow) |
-
-Run it after `webroot/icon.svg` or the banner SVG changes. `docs/` and `banner.png` are not part
-of the module ZIP.
-
-## Link row in the README
-
-`docs/assets/readme-stack-1.svg` to `readme-stack-5.svg` are the five projects in the order of
-the layers, KriSUFS lit. The shared generator lives in
-[AutoSystemBoost](https://github.com/krilikd-factory/AutoSystemBoost/tree/main/docs/assets/brand);
-in a checkout of that repository:
+All of it is built by one script of the shared kit in
+[AutoSystemBoost](https://github.com/krilikd-factory/AutoSystemBoost/tree/main/docs/assets/brand):
 
 ```sh
-cd docs/assets/brand
-python3 build_covers.py --row krisufs <KriSUFS checkout>/docs/assets
+cd <AutoSystemBoost>/docs/assets/brand
+cp <KriSUFS>/webroot/icon.svg icon_krisufs.svg          # only after the icon changed
+python3 build_module_covers.py krisufs <KriSUFS>
 ```
+
+`node <KriZygisk>/docs/banner/preview.js banner.png <dir> docs/banner/card-zones.txt` draws the card in every
+shape it takes and lists any overlap.
+
+The emblem is `webroot/icon.svg` without its dark tile, copied, never redrawn. The words on the pills
+repeat this README: when a feature changes, change it in `COVERS` of the script and build again.
+Needs Python with Pillow and fontTools, Node with Playwright (Chromium) and the fonts Inter Display,
+DejaVu Sans Mono and Noto Color Emoji.
 
 The stack diagram is shown only on the [organization page](https://github.com/krilikd-factory).
 

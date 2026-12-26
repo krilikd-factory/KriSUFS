@@ -1,0 +1,2 @@
+Where the name and the mark stand on /banner.png (px of the 1672x941 cover), for KriZygisk docs/banner/preview.js.
+name=676,105,545,240 icon=1280,291,170,192
