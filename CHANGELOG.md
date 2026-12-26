@@ -8,6 +8,8 @@
 
 ### Fixed
 - The WebUI names the real size of the logcat switch: 256K, not 64K.
+- `/sdcard` is kept clean after boot too: `remove_markers.sh` was installed without the execute bit, so the
+  inotify watches could not run it and only the sweep at boot worked.
 
 ## v0.1.1
 

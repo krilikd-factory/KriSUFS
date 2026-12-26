@@ -27,6 +27,9 @@ jobs:
       - name: Settings owned by other modules of the stack
         run: sh tests/stack_owners.sh
 
+      - name: Execute bits of the scripts inotifyd runs
+        run: sh tests/exec_bits.sh
+
       - name: shellcheck (non-blocking)
         continue-on-error: true
         run: |
