@@ -1,5 +1,16 @@
 # KriSUFS — Changelog
 
+## v0.1.2
+
+### Fixed
+- **WebUI status bar no longer grey.** The system status and navigation bars now
+  match the active theme instead of the root manager's default grey strip, for
+  parity with AutoSystemBoost and KriZygisk. A new `webroot/config.json` declares
+  `statusBarColor` / `navigationBarColor` + `fullscreen` (read by KernelSU), and a
+  dynamic `theme-color` meta — set before first paint and resynced in `applyTheme`
+  — keeps MMRL / WebUI-X correct across the dark / light / glass themes. The
+  header and tab bar already pad for `env(safe-area-inset-*)`.
+
 ## v0.1.1
 
 Tuning pass driven by a real OnePlus / ColorOS (Android 17, GKI android16-6.12,
