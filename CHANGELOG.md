@@ -1,5 +1,12 @@
 # KriSUSFS — Changelog
 
+## v0.1.5
+
+### Changed
+- The masonic devise now sits below the first card (the hero) instead of between the header and the
+  hero, so the header meets the hero directly and the faint seam under the top bar is gone (parity
+  with KRINTEGRITY's layout).
+
 ## v0.1.4
 
 The rename takeover, now released, plus a solid language menu and fourteen more languages.
