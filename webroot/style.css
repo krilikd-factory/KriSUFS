@@ -79,12 +79,11 @@ a{color:var(--accent)}
 }
 .brand{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
 .brand-logo{
-  width:40px;height:40px;flex:0 0 auto;border-radius:12px;display:grid;place-items:center;
-  background:radial-gradient(120% 120% at 30% 15%,rgba(62,230,176,.25),transparent 60%),#02130e;
+  width:40px;height:40px;flex:0 0 auto;border-radius:12px;
+  background:url(icon.svg) center/134%;   /* the mark, enlarged so the hexagon fills the tile */
   border:1px solid var(--line);
   box-shadow:inset 0 0 0 1px rgba(255,233,168,.12),0 6px 16px -10px rgba(62,230,176,.6);
 }
-.brand-logo svg{width:28px;height:28px;display:block}
 .brand-text{min-width:0}
 .brand-name{
   font-weight:800;font-size:17px;letter-spacing:.14em;line-height:1;text-transform:uppercase;

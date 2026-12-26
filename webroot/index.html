@@ -12,11 +12,6 @@
 
 <!-- ===== inline SVG sprite ===== -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="i-logo" viewBox="0 0 64 64">
-    <path d="M12 32 C20 21 44 21 52 32 C44 43 20 43 12 32 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <circle cx="32" cy="32" r="7.5" fill="currentColor"/>
-    <circle cx="32" cy="32" r="3" fill="#02130e"/>
-  </symbol>
   <symbol id="i-eye" viewBox="0 0 48 48">
     <path d="M6 24 C13 14 35 14 42 24 C35 34 13 34 6 24 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
     <circle cx="24" cy="24" r="6" fill="currentColor"/>
@@ -38,7 +33,7 @@
 <div id="app">
   <header class="app-header">
     <div class="brand">
-      <div class="brand-logo"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></div>
+      <div class="brand-logo" aria-hidden="true"></div>
       <div class="brand-text">
         <div class="brand-name">KRISUFS</div>
         <div class="brand-sub" id="brand-ver" data-i18n="brand_sub">All-Seeing Ward</div>
