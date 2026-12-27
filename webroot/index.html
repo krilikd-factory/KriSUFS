@@ -86,13 +86,19 @@
         <div class="brand-sub" id="brand-ver" data-i18n="brand_sub">All-Seeing Ward</div>
       </div>
     </div>
-    <button class="hdr-btn" id="btn-theme" aria-label="Theme"><svg viewBox="0 0 24 24"><use id="theme-ico" href="#i-moon"/></svg></button>
-    <div class="pop">
-      <button class="hdr-btn" id="btn-lang" aria-label="Language" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-globe"/></svg></button>
-      <div class="pop-menu" id="lang-menu" role="menu"></div>
+    <div class="header-actions">
+      <div class="theme-toggle" id="theme-toggle" role="radiogroup" aria-label="Theme">
+        <button class="theme-choice" type="button" role="radio" data-theme-choice="dark" aria-checked="true" title="Dark" aria-label="Dark"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg></button>
+        <button class="theme-choice" type="button" role="radio" data-theme-choice="light" aria-checked="false" title="Light" aria-label="Light"><svg viewBox="0 0 24 24"><use href="#i-sun"/></svg></button>
+        <button class="theme-choice" type="button" role="radio" data-theme-choice="glass" aria-checked="false" title="Glass" aria-label="Glass"><svg viewBox="0 0 24 24"><use href="#i-glass"/></svg></button>
+      </div>
+      <div class="pop lang-wrap">
+        <button class="hdr-btn lang-button" id="btn-lang" aria-label="Language" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-globe"/></svg><span class="lang-code" id="lang-code">RU</span></button>
+        <div class="pop-menu" id="lang-menu" role="menu"></div>
+      </div>
+      <button class="hdr-btn" id="btn-reload" aria-label="Reload"><svg viewBox="0 0 24 24"><use href="#i-refresh"/></svg></button>
+      <button class="hdr-btn tg-hdr" id="tg-link" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="fill:currentColor;stroke:none" d="M21.9 4.27 18.9 19c-.22 1.02-.82 1.27-1.65.79l-4.57-3.37-2.2 2.12c-.25.25-.45.46-.92.46l.33-4.66 8.48-7.66c.37-.33-.08-.51-.57-.18L7.3 13.6l-4.52-1.41c-.98-.31-1-.98.21-1.45l17.67-6.81c.82-.3 1.53.2 1.26 1.45z"/></svg></button>
     </div>
-    <button class="hdr-btn" id="btn-reload" aria-label="Reload"><svg viewBox="0 0 24 24"><use href="#i-refresh"/></svg></button>
-    <button class="hdr-btn" id="tg-link" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="fill:currentColor;stroke:none" d="M21.9 4.27 18.9 19c-.22 1.02-.82 1.27-1.65.79l-4.57-3.37-2.2 2.12c-.25.25-.45.46-.92.46l.33-4.66 8.48-7.66c.37-.33-.08-.51-.57-.18L7.3 13.6l-4.52-1.41c-.98-.31-1-.98.21-1.45l17.67-6.81c.82-.3 1.53.2 1.26 1.45z"/></svg></button>
   </header>
 
   <main>

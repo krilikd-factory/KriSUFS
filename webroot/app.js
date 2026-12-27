@@ -325,14 +325,21 @@
     });
     moveInd();
   }
-  var THEMES = ["dark", "light", "glass"], THEME_ICO = { dark: "#i-moon", light: "#i-sun", glass: "#i-glass" };
+  var THEMES = ["dark", "light", "glass"];
   var BAR = { dark: "#000000", light: "#eef3f0", glass: "#03100c" };
-  function applyTheme(th) {
+  // Segmented switch: set the theme, repaint the system bar, mark the active segment.
+  function setTheme(th) {
+    if (THEMES.indexOf(th) < 0) th = "dark";
     document.documentElement.setAttribute("data-theme", th);
-    $("theme-ico").setAttribute("href", THEME_ICO[th]);
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute("content", BAR[th] || "#000000");
-    localStorage.setItem("krisusfs_theme", th);
+    $$(".theme-choice").forEach(function (b) {
+      b.setAttribute("aria-checked", b.getAttribute("data-theme-choice") === th ? "true" : "false");
+    });
+    try { localStorage.setItem("krisusfs_theme", th); } catch (e) {}
+  }
+  function updateLangCode() {
+    var el = $("lang-code"); if (el) el.textContent = String(lang || "ru").slice(0, 2).toUpperCase();
   }
   function buildLangMenu() {
     var m = $("lang-menu"); m.innerHTML = "";
@@ -342,19 +349,18 @@
       if (code === lang) b.setAttribute("aria-current", "true");
       b.addEventListener("click", function () {
         lang = code; localStorage.setItem("krisusfs_lang", code);
-        m.classList.remove("open"); applyI18n(); buildToggles(); paintSwitches(); loadState();
+        m.classList.remove("open"); updateLangCode(); applyI18n(); buildToggles(); paintSwitches(); loadState();
       });
       m.appendChild(b);
     });
   }
 
   function init() {
-    applyTheme(localStorage.getItem("krisusfs_theme") || localStorage.getItem("krisufs_theme") || "dark");
-    applyI18n(); buildLangMenu(); buildToggles();
+    setTheme(localStorage.getItem("krisusfs_theme") || localStorage.getItem("krisufs_theme") || "dark");
+    applyI18n(); buildLangMenu(); updateLangCode(); buildToggles();
 
-    $("btn-theme").addEventListener("click", function () {
-      var cur = document.documentElement.getAttribute("data-theme");
-      applyTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
+    $$(".theme-choice").forEach(function (b) {
+      b.addEventListener("click", function () { setTheme(b.getAttribute("data-theme-choice")); });
     });
     $("btn-lang").addEventListener("click", function (e) { e.stopPropagation(); $("lang-menu").classList.toggle("open"); });
     document.addEventListener("click", function () { $("lang-menu").classList.remove("open"); });

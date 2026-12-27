@@ -1,5 +1,16 @@
 # KriSUSFS — Changelog
 
+## v0.1.9
+
+Unified top bar, in the house style of KriZygisk / KRINTEGRITY.
+
+### Changed
+- **Top bar rebuilt to the shared design.** A segmented theme switch (dark / light / glass with a
+  sliding thumb) replaces the single cycling button, the language button shows the current code
+  (RU / EN …), and the Telegram button moved into the bar with the ASB emerald accent. The bar now
+  shares one `--app-bg` surface with the body in every theme, so there is no seam between the bar
+  and the frame.
+
 ## v0.1.8
 
 Optional dex/odex map hiding for the stack's own payloads (defensive, off by default).
