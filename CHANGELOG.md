@@ -1,5 +1,21 @@
 # KriSUSFS — Changelog
 
+## v0.1.10
+
+Bigger, self-fitting brand title and a presentable list of the kernel's SUSFS features.
+
+### Changed
+- **The top brand title now fits itself to the room beside it.** `KRISUSFS · Всевидящий страж` is
+  sized to the available width: large on a wide screen (Pixel Fold / tablet) where the bar had a lot
+  of empty space, and the whole word always fits on a narrow phone (no clipped letters). It re-fits on
+  rotation / fold.
+
+### Added
+- **Kernel-features card on the Status page.** Instead of only a count (`Фичи ядра: 10`), the main
+  page now lists the concrete enabled SUSFS features as a chip grid, with the count as a badge. The
+  names are read live from `susfs show enabled_features` and shown as-is (the `CONFIG_KSU_SUSFS_`
+  prefix stripped for readability) — nothing is invented; whatever the kernel reports is what is shown.
+
 ## v0.1.9
 
 Unified top bar, in the house style of KriZygisk / KRINTEGRITY.

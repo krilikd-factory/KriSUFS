@@ -11,6 +11,38 @@
   function sh(cmd) { return exec(cmd).then(function (r) { return r || { code: 1, stdout: "", stderr: "" }; }); }
   function out(cmd) { return sh(cmd).then(function (r) { return (r.stdout || "").trim(); }); }
 
+  // Fit the brand title to the room beside it: the largest size at which the FULL word still
+  // fits the slot. Floors on a narrow phone so nothing is clipped; grows on a wide screen
+  // (Pixel Fold, tablet) to fill the empty space. Shared with KRINTEGRITY.
+  function fitBrand() {
+    var n = document.querySelector(".brand-name");
+    var bt = document.querySelector(".brand-text");
+    var ha = document.querySelector(".header-actions");
+    if (!n || !bt || !ha) return;
+    var avail = ha.getBoundingClientRect().left - bt.getBoundingClientRect().left - 12;
+    if (avail < 30) return;
+    var cs = window.getComputedStyle(n);
+    var probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;left:-9999px;top:-9999px;white-space:nowrap;" +
+      "visibility:hidden;font-size:100px;font-weight:" + cs.fontWeight +
+      ";letter-spacing:" + cs.letterSpacing + ";text-transform:" + cs.textTransform +
+      ";font-family:" + cs.fontFamily;
+    probe.textContent = n.textContent;
+    document.body.appendChild(probe);
+    var perPx = probe.getBoundingClientRect().width / 100;
+    document.body.removeChild(probe);
+    if (!perPx) return;
+    var size = Math.floor(avail / perPx);
+    if (size < 11) size = 11; else if (size > 26) size = 26;
+    n.style.fontSize = size + "px";
+    var sub = document.querySelector(".brand-sub");
+    if (sub) {
+      var ss = Math.round(size * 0.56);
+      if (ss < 8) ss = 8; else if (ss > 14) ss = 14;
+      sub.style.fontSize = ss + "px";
+    }
+  }
+
   // ---------------- i18n ----------------
   var LANGS = {
     ru: "Русский", en: "English", uk: "Українська", de: "Deutsch", es: "Español",
@@ -23,7 +55,7 @@
       v_active: "ЗАЩИТА АКТИВНА", v_partial: "ЧАСТИЧНО", v_off: "НЕ РАБОТАЕТ",
       d_active: "SUSFS подключён, ядро скрыто", d_partial: "SUSFS отвечает, но не все фичи включены",
       d_off: "Ядро без поддержки SUSFS или модуль не активен",
-      c_state: "Состояние", k_susfs: "SUSFS", k_variant: "Вариант", k_features: "Фичи ядра",
+      c_state: "Состояние", k_susfs: "SUSFS", k_variant: "Вариант", k_features: "Фичи ядра", feat_sub: "Включённые функции SUSFS в ядре",
       k_kernel: "Ядро", k_uname: "uname", k_boot: "Verified boot", k_marker: "Маркер ..5.u.S",
       c_core: "Основное скрытие", c_props: "Загрузчик и свойства", c_adv: "Расширенное",
       c_lists: "Свои пути", c_about: "О модуле",
@@ -67,7 +99,7 @@
       v_active: "WARD ACTIVE", v_partial: "PARTIAL", v_off: "NOT WORKING",
       d_active: "SUSFS attached, kernel hidden", d_partial: "SUSFS responds but not all features are on",
       d_off: "Kernel lacks SUSFS or the module is inactive",
-      c_state: "State", k_susfs: "SUSFS", k_variant: "Variant", k_features: "Kernel features",
+      c_state: "State", k_susfs: "SUSFS", k_variant: "Variant", k_features: "Kernel features", feat_sub: "Enabled SUSFS features in the kernel",
       k_kernel: "Kernel", k_uname: "uname", k_boot: "Verified boot", k_marker: "..5.u.S marker",
       c_core: "Core hiding", c_props: "Bootloader & properties", c_adv: "Advanced",
       c_lists: "Custom paths", c_about: "About",
@@ -125,6 +157,7 @@
   function applyI18n() {
     document.documentElement.lang = lang;
     $$("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    fitBrand();
   }
 
   // ---------------- toggle metadata ----------------
@@ -202,6 +235,7 @@
       "echo \"@ver=$(" + SUSFS + " show version 2>/dev/null)\"; " +
       "echo \"@var=$(" + SUSFS + " show variant 2>/dev/null)\"; " +
       "echo \"@feat=$(" + SUSFS + " show enabled_features 2>/dev/null | wc -l)\"; " +
+      "echo \"@featlist=$(" + SUSFS + " show enabled_features 2>/dev/null | tr '\\n' '|')\"; " +
       "echo \"@kver=$(awk '{print $3}' /proc/version 2>/dev/null)\"; " +
       "echo \"@uname=$(uname -r 2>/dev/null)\"; " +
       "echo \"@vbs=$(getprop ro.boot.verifiedbootstate 2>/dev/null)\"; " +
@@ -234,6 +268,32 @@
     if (cls) el.classList.add(cls);
   }
 
+  // The SUSFS CLI emits one enabled-feature token per line (e.g. CONFIG_KSU_SUSFS_SUS_PATH).
+  // Show the real tokens, lightly cleaned — strip the CONFIG_KSU_SUSFS_ noise prefix and the
+  // underscores — so the owner sees the concrete feature names, not a bare count. No mapping is
+  // invented: whatever the kernel reports is what is shown.
+  function prettyFeat(raw) {
+    var s = raw.replace(/^CONFIG_KSU_SUSFS_/i, "").replace(/^CONFIG_KSU_/i, "").replace(/^CONFIG_/i, "");
+    s = s.replace(/_/g, " ").trim();
+    return s || raw;
+  }
+  function renderFeatures(listStr) {
+    var card = $("feat-card"), grid = $("feat-grid"), cnt = $("feat-count");
+    if (!card || !grid) return;
+    var names = (listStr || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean);
+    grid.innerHTML = "";
+    if (!names.length) { card.hidden = true; if (cnt) cnt.textContent = ""; return; }
+    names.forEach(function (raw) {
+      var el = document.createElement("span");
+      el.className = "feat-chip";
+      el.textContent = prettyFeat(raw);
+      el.title = raw;
+      grid.appendChild(el);
+    });
+    if (cnt) cnt.textContent = names.length + "";
+    card.hidden = false;
+  }
+
   function renderState(s) {
     var ver = s.ver || "", feat = parseInt(s.feat || "0", 10);
     var hero = $("hero"), hv = $("hero-verdict"), hd = $("hero-desc");
@@ -251,6 +311,7 @@
     setKV("st-susfs", ver, ok ? "good" : "bad");
     setKV("st-variant", s.var);
     setKV("st-features", feat ? (feat + "") : "0", feat >= 5 ? "good" : "warn");
+    renderFeatures(s.featlist || "");
     setKV("st-kernel", s.kver);
     setKV("st-uname", s.uname);
     setKV("st-boot", (s.vbs || "?") + " / locked=" + (s.lock || "?"), s.vbs === "green" ? "good" : "warn");
@@ -368,8 +429,8 @@
     (function () { var tg = $("tg-link"); if (tg) tg.addEventListener("click", function () { sh("am start -a android.intent.action.VIEW -d 'tg://resolve?domain=KRILIKD' >/dev/null 2>&1 || am start -a android.intent.action.VIEW -d 'https://t.me/KRILIKD' >/dev/null 2>&1"); }); })();
     $$(".tabbar button").forEach(function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tab")); }); });
     moveInd();
-    requestAnimationFrame(function () { var bar = document.querySelector(".tabbar"); if (bar) bar.classList.add("ind-anim"); });
-    window.addEventListener("resize", moveInd);
+    requestAnimationFrame(function () { var bar = document.querySelector(".tabbar"); if (bar) bar.classList.add("ind-anim"); fitBrand(); });
+    window.addEventListener("resize", function () { moveInd(); fitBrand(); });
     $("btn-uname-save").addEventListener("click", saveUname);
     $("btn-lists-save").addEventListener("click", saveLists);
     $("btn-log").addEventListener("click", function () {
