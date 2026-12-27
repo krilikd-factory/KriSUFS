@@ -1,5 +1,12 @@
 # KriSUSFS — Changelog
 
+## v0.1.11
+
+### Fixed
+- **Top-bar subtitle no longer spills under the controls.** The brand title and the `Всевидящий страж`
+  sub-line are now fitted to the header slot *independently*, so the shorter name can grow large while
+  the longer sub-line is sized to stay fully inside the bar instead of running under the theme switch.
+
 ## v0.1.10
 
 Bigger, self-fitting brand title and a presentable list of the kernel's SUSFS features.
