@@ -48,6 +48,7 @@
       t_hide_sdcard: "Скрыть /sdcard/Android", s_hide_sdcard: "нестандартные папки",
       t_hide_data_adb: "Скрыть /data/adb", s_hide_data_adb: "главный след рута для приложений",
       t_hide_zygisk_maps: "Скрыть zygisk-карты", s_hide_zygisk_maps: ".so модулей в /proc/self/maps",
+      t_hide_dex_maps: "Скрыть dex/odex-карты", s_hide_dex_maps: "dex/oat/vdex/art модулей в /proc/self/maps (нужен add_sus_map)",
       t_hide_module_mounts: "Скрыть маунты модулей", s_hide_module_mounts: "sus_mount, без размонтирования (нужен add_sus_mount)",
       t_hide_oplusex_overlays: "Скрыть oplusex-оверлеи", s_hide_oplusex_overlays: "косметика Native Detector (нужен add_sus_mount)",
       t_hide_overlay_idmap: "Скрыть idmap-оверлея", s_hide_overlay_idmap: "косметика Native Detector «injection» (нужен add_sus_map)",
@@ -91,6 +92,7 @@
       t_hide_sdcard: "Hide /sdcard/Android", s_hide_sdcard: "non-standard folders",
       t_hide_data_adb: "Hide /data/adb", s_hide_data_adb: "the #1 app-visible root tell",
       t_hide_zygisk_maps: "Hide zygisk maps", s_hide_zygisk_maps: "module .so in /proc/self/maps",
+      t_hide_dex_maps: "Hide dex/odex maps", s_hide_dex_maps: "module dex/oat/vdex/art in /proc/self/maps (needs add_sus_map)",
       t_hide_module_mounts: "Hide module mounts", s_hide_module_mounts: "sus_mount, no unmounting (needs add_sus_mount)",
       t_hide_oplusex_overlays: "Hide oplusex overlays", s_hide_oplusex_overlays: "Native Detector cosmetic (needs add_sus_mount)",
       t_hide_overlay_idmap: "Hide overlay idmap", s_hide_overlay_idmap: "Native Detector injection cosmetic (needs add_sus_map)",
@@ -132,7 +134,7 @@
       "cfg_hide_adb_socket", "cfg_hide_tmp", "cfg_hide_sdcard",
       "cfg_hide_zygisk_maps", "cfg_hide_module_mounts"],
     props: ["cfg_spoof_props", "cfg_spoof_patch_os", "cfg_spoof_patch_vendor"],
-    adv: ["cfg_custom_uname", "cfg_uid_filter", "cfg_hide_oplusex_overlays", "cfg_hide_overlay_idmap",
+    adv: ["cfg_custom_uname", "cfg_uid_filter", "cfg_hide_oplusex_overlays", "cfg_hide_overlay_idmap", "cfg_hide_dex_maps",
       "cfg_disable_child_restrict", "cfg_hide_oem_unlock", "cfg_shrink_log", "cfg_debug_log"]
   };
   var cfg = {}; // key -> "0"/"1"/string

@@ -1,5 +1,18 @@
 # KriSUSFS — Changelog
 
+## v0.1.8
+
+Optional dex/odex map hiding for the stack's own payloads (defensive, off by default).
+
+### Added
+- **`cfg_hide_dex_maps`** (off). Generalises the zygisk-`.so` map hiding to the stack's own
+  `dex/odex/oat/vdex/art/jar` payloads under the modules dir, so a Native Detector that reads its
+  OWN `/proc/self/maps` (`checkArtDexMaps`) stops flagging a foreign dex VMA. Keys on dev+inode;
+  needs `add_sus_map` (safe no-op otherwise). **Honest scope:** no confirmed app-visible dex leak
+  from this stack was found — this is defensive hardening of unproven value, and it cannot hide dex
+  mapped via memfd/anon or loaded by an in-memory ClassLoader (a KriZygisk loader concern). WebUI
+  toggle under **Advanced**.
+
 ## v0.1.7
 
 WebUI: a one-tap link to the KRILIKD Telegram group.

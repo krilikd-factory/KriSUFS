@@ -43,6 +43,12 @@ cfg_hide_overlay_idmap=0    # cosmetic: sus_map the genuine framework-RRO idmaps
                             #   so Native Detector stops reporting "Found Injection" from its OWN
                             #   /proc/self/maps. OFF: a genuine Google/vendor false positive.
                             #   Needs add_sus_map (present on the new-ABI CLI; safe no-op otherwise).
+cfg_hide_dex_maps=0         # cosmetic: sus_map the stack's own dex/odex/oat/vdex/art/jar so a
+                            #   Native Detector reading its OWN /proc/self/maps (checkArtDexMaps) stops
+                            #   flagging a foreign dex VMA. OFF: no confirmed app-visible dex leak from
+                            #   this stack — defensive hardening of unproven value. Keys on dev+inode, so
+                            #   it cannot catch dex via memfd/anon or an in-memory ClassLoader (a KriZygisk
+                            #   loader concern). Needs add_sus_map (new-ABI CLI); safe no-op otherwise.
 
 # ---- bootloader / property spoofing (on by default) ------------------------
 cfg_spoof_props=1           # verified boot + ro.debuggable/secure/tags/keys...

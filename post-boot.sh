@@ -62,6 +62,10 @@ _load "${PERSIST}/custom_kernel_umount.txt" kernel_umount
 # ---- hide the stack's own zygisk libraries from /proc/self/maps --------------
 [ "${cfg_hide_zygisk_maps}" = "1" ] && hide_zygisk_maps
 
+# ---- hide the stack's own dex/odex/oat/vdex/art/jar from /proc/self/maps (OFF by default) ----
+# Defensive: no confirmed app-visible dex leak from the stack; needs add_sus_map (safe no-op otherwise).
+[ "${cfg_hide_dex_maps}" = "1" ] && hide_dex_maps
+
 # ---- hide genuine framework-RRO idmaps from /proc/self/maps (cosmetic; needs add_sus_map) ----
 # /data/resource-cache is device-encrypted but present at boot, so this belongs in Part 1 (no /sdcard).
 [ "${cfg_hide_overlay_idmap}" = "1" ] && hide_overlay_idmaps

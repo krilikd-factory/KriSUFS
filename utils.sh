@@ -98,6 +98,25 @@ hide_zygisk_maps() {
 	done
 }
 
+# Hide the stack's own dex/odex/oat/vdex/art/jar payloads from /proc/self/maps scanners.
+# A Zygisk-style module can leave a foreign .dex/.oat/.vdex/.art VMA in an app's OWN
+# /proc/self/maps; a native detector reading its own maps (checkArtDexMaps) flags such a
+# mapping as injection. sus_map keys on the file's dev+inode, so this drops the VMA for the
+# stack's on-disk payloads under ${MODULES_DIR}. HONEST SCOPE: it cannot catch dex mapped via
+# memfd/anon or loaded by an in-memory ClassLoader, nor cross-checks — those are a loader
+# (KriZygisk) concern. No confirmed app-visible dex leak from this stack was found, so this is
+# defensive hardening of unproven value and is OFF by default. add_sus_map is on the new-ABI
+# CLI; safe no-op if the CLI lacks it.
+hide_dex_maps() {
+	susfs_supports add_sus_map || { ksufs_log "dex-maps: susfs CLI has no add_sus_map -> skipped"; return 0; }
+	[ -d "${MODULES_DIR}" ] || return 0
+	find "${MODULES_DIR}" -type f \
+		\( -name '*.dex' -o -name '*.odex' -o -name '*.oat' -o -name '*.vdex' -o -name '*.art' -o -name '*.jar' \) \
+		2>/dev/null | while IFS= read -r _dexf; do
+			[ -f "${_dexf}" ] && sus_map "${_dexf}"
+		done
+}
+
 # Hide the genuine framework-RRO idmaps (and their backing overlay .apk) that a framework-targeting
 # RRO mmaps into EVERY app process. Native Detector reads its OWN /proc/self/maps and flags the mapped
 # @idmap as "Found Injection". These are genuine stock Google/vendor RROs (a false positive), so this
