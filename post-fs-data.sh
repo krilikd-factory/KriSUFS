@@ -65,4 +65,10 @@ if [ -d "${_old}" ] && [ ! -f "${_old}/disable" ]; then
 	touch "${_old}/disable" 2>/dev/null && ksufs_log "KriSUFS (former name) disabled"
 fi
 
+# drop the stale /data/adb/susfs4ksu left by the old susfs4ksu module (never ours);
+# only when that module is gone or disabled, so an active one is left alone.
+if [ -d /data/adb/susfs4ksu ] && { [ ! -d "${MODDIR%/*}/susfs4ksu" ] || [ -f "${MODDIR%/*}/susfs4ksu/disable" ]; }; then
+	rm -rf /data/adb/susfs4ksu 2>/dev/null && ksufs_log "removed stale /data/adb/susfs4ksu"
+fi
+
 ksufs_log "post-fs-data done"

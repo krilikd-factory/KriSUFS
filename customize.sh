@@ -70,6 +70,16 @@ for other in brene susfs4ksu susfs_manager ReSuSFS; do
 	fi
 done
 
+# ---- drop the stale /data/adb/susfs4ksu left by the old susfs4ksu module -----
+# KriSUSFS keeps all of its own data in ${PERSIST} (/data/adb/krisusfs); it never owns
+# /data/adb/susfs4ksu. Remove that leftover so it does not linger in /data/adb — but only
+# when the susfs4ksu module is gone or disabled here, so an intentionally active one is
+# never touched.
+if [ -d /data/adb/susfs4ksu ] && { [ ! -d "${MODULES_DIR}/susfs4ksu" ] || [ -f "${MODULES_DIR}/susfs4ksu/disable" ]; }; then
+	rm -rf /data/adb/susfs4ksu 2>/dev/null &&
+		ui_print "  Removed stale /data/adb/susfs4ksu (old SUSFS module leftover)"
+fi
+
 # ---- the module's former name ------------------------------------------------
 # A new id is a new module for the manager: it would run next to the old one. Take the settings and
 # lists over, then have the old module removed at the next boot (its uninstall.sh drops the old data

@@ -1,5 +1,13 @@
 # KriSUSFS — Changelog
 
+## v0.1.12
+
+### Fixed
+- **No more stray `/data/adb/susfs4ksu`.** KriSUSFS keeps all of its own data in `/data/adb/krisusfs`
+  and never owned `/data/adb/susfs4ksu` — that folder is a leftover of the old `susfs4ksu` module, which
+  the installer only *disabled*. It is now removed on install and on each boot, but only when the
+  `susfs4ksu` module is gone or disabled, so an intentionally active one is never touched.
+
 ## v0.1.11
 
 ### Fixed
