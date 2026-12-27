@@ -1,5 +1,13 @@
 # KriSUSFS — Changelog
 
+## v0.1.7
+
+WebUI: a one-tap link to the KRILIKD Telegram group.
+
+### Added
+- **Telegram button** in the WebUI header (`@KRILIKD`) — opens `tg://resolve?domain=KRILIKD`
+  with an `https://t.me/KRILIKD` fallback, the same group link AutoSystemBoost uses.
+
 ## v0.1.6
 
 Native Detector: fire the oplusex overlay matcher correctly, and add idmap "injection" hiding.

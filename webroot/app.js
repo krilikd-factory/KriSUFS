@@ -357,6 +357,7 @@
     $("btn-lang").addEventListener("click", function (e) { e.stopPropagation(); $("lang-menu").classList.toggle("open"); });
     document.addEventListener("click", function () { $("lang-menu").classList.remove("open"); });
     $("btn-reload").addEventListener("click", function () { loadState(); toast(t("saved")); });
+    (function () { var tg = $("tg-link"); if (tg) tg.addEventListener("click", function () { sh("am start -a android.intent.action.VIEW -d 'tg://resolve?domain=KRILIKD' >/dev/null 2>&1 || am start -a android.intent.action.VIEW -d 'https://t.me/KRILIKD' >/dev/null 2>&1"); }); })();
     $$(".tabbar button").forEach(function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tab")); }); });
     moveInd();
     requestAnimationFrame(function () { var bar = document.querySelector(".tabbar"); if (bar) bar.classList.add("ind-anim"); });
