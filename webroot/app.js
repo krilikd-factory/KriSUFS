@@ -50,6 +50,7 @@
       t_hide_zygisk_maps: "Скрыть zygisk-карты", s_hide_zygisk_maps: ".so модулей в /proc/self/maps",
       t_hide_module_mounts: "Скрыть маунты модулей", s_hide_module_mounts: "sus_mount, без размонтирования (нужен add_sus_mount)",
       t_hide_oplusex_overlays: "Скрыть oplusex-оверлеи", s_hide_oplusex_overlays: "косметика Native Detector (нужен add_sus_mount)",
+      t_hide_overlay_idmap: "Скрыть idmap-оверлея", s_hide_overlay_idmap: "косметика Native Detector «injection» (нужен add_sus_map)",
       t_spoof_props: "Спуф свойств", s_spoof_props: "verified boot, ro.debuggable и др.",
       t_spoof_patch_os: "Патч системы", s_spoof_patch_os: "ro.build.version.security_patch",
       t_spoof_patch_vendor: "Патч вендора", s_spoof_patch_vendor: "ro.vendor.build.security_patch",
@@ -92,6 +93,7 @@
       t_hide_zygisk_maps: "Hide zygisk maps", s_hide_zygisk_maps: "module .so in /proc/self/maps",
       t_hide_module_mounts: "Hide module mounts", s_hide_module_mounts: "sus_mount, no unmounting (needs add_sus_mount)",
       t_hide_oplusex_overlays: "Hide oplusex overlays", s_hide_oplusex_overlays: "Native Detector cosmetic (needs add_sus_mount)",
+      t_hide_overlay_idmap: "Hide overlay idmap", s_hide_overlay_idmap: "Native Detector injection cosmetic (needs add_sus_map)",
       t_spoof_props: "Spoof properties", s_spoof_props: "verified boot, ro.debuggable…",
       t_spoof_patch_os: "System patch", s_spoof_patch_os: "ro.build.version.security_patch",
       t_spoof_patch_vendor: "Vendor patch", s_spoof_patch_vendor: "ro.vendor.build.security_patch",
@@ -130,7 +132,7 @@
       "cfg_hide_adb_socket", "cfg_hide_tmp", "cfg_hide_sdcard",
       "cfg_hide_zygisk_maps", "cfg_hide_module_mounts"],
     props: ["cfg_spoof_props", "cfg_spoof_patch_os", "cfg_spoof_patch_vendor"],
-    adv: ["cfg_custom_uname", "cfg_uid_filter", "cfg_hide_oplusex_overlays",
+    adv: ["cfg_custom_uname", "cfg_uid_filter", "cfg_hide_oplusex_overlays", "cfg_hide_overlay_idmap",
       "cfg_disable_child_restrict", "cfg_hide_oem_unlock", "cfg_shrink_log", "cfg_debug_log"]
   };
   var cfg = {}; // key -> "0"/"1"/string

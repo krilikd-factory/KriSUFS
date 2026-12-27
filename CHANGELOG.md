@@ -1,5 +1,28 @@
 # KriSUSFS — Changelog
 
+## v0.1.6
+
+Native Detector: fire the oplusex overlay matcher correctly, and add idmap "injection" hiding.
+
+### Fixed
+- The "hide oplusex overlays" toggle now catches the per-component overlay mounts. On real
+  ColorOS/OxygenOS each `/system_ext/{framework,lib64}/oplusex/com.oplus.*` is its own overlay mount
+  whose mount-table fs-type token is the generic `overlay` — the old match keyed on `oplus_overlay`
+  (only the kernel module name) and so matched nothing. It now matches by mount-point path containing
+  `/oplusex/` (both framework and lib64), unioned with the old fs-type match as a fallback.
+  NB: this line-suppression needs a susfs CLI with `add_sus_mount`, which the new ABI (KernelSU-Next)
+  does not ship — so on such kernels the oplusex branch is a documented no-op; the matcher is simply
+  correct the day a capable CLI is present.
+
+### Added
+- `cfg_hide_overlay_idmap` (OFF by default): `sus_map` the genuine framework-RRO idmaps
+  (`…FrameworkOverlay….apk@idmap` in `/data/resource-cache`, e.g. GooglePermissionControllerFrameworkOverlay)
+  and their backing overlay `.apk`, so Native Detector stops reporting "Found Injection". A
+  framework-targeting RRO is mmapped into every app process, so the detector sees its idmap in its own
+  `/proc/self/maps`; `add_sus_map` hides those VMAs (and `add_sus_map` *is* present on the new-ABI CLI,
+  unlike `add_sus_mount`). These are genuine stock Google/vendor components (a false positive), so it is
+  cosmetic and off by default.
+
 ## v0.1.5
 
 ### Changed

@@ -98,6 +98,25 @@ hide_zygisk_maps() {
 	done
 }
 
+# Hide the genuine framework-RRO idmaps (and their backing overlay .apk) that a framework-targeting
+# RRO mmaps into EVERY app process. Native Detector reads its OWN /proc/self/maps and flags the mapped
+# @idmap as "Found Injection". These are genuine stock Google/vendor RROs (a false positive), so this
+# is cosmetic and OFF by default. The read surface is a maps VMA, so the lever is add_sus_map, NOT
+# sus_path (sus_path ENOENTs a lookup but cannot drop an already-mapped VMA; AGENTS.md also bars a
+# file-breaking sus_path on an OEM file). add_sus_map IS on the new-ABI CLI, so unlike the oplusex mount
+# hiding this one actually works on a KernelSU-Next kernel. Safe no-op if the CLI lacks add_sus_map.
+hide_overlay_idmaps() {
+	susfs_supports add_sus_map || { ksufs_log "overlay-idmap: susfs CLI has no add_sus_map -> skipped"; return 0; }
+	for idmap in /data/resource-cache/*FrameworkOverlay*.apk@idmap; do
+		[ -f "${idmap}" ] || continue   # glob did not expand (no match) -> skip
+		sus_map "${idmap}"
+		# hide the backing overlay apk VMA too (strip @idmap, turn @ into /), so a hidden idmap cannot
+		# be cross-referenced against a still-visible apk.
+		_apk=$(printf '%s' "${idmap##*/}" | sed -e 's/@idmap$//' -e 's/@/\//g')
+		[ -f "/${_apk}" ] && sus_map "/${_apk}"
+	done
+}
+
 # Hide the stack's own module/bind mounts (and, optionally, the ColorOS oplusex
 # overlays) from app-visible /proc/self/mountinfo WITHOUT unmounting them — pure
 # cosmetic line-suppression, so the mount stays live and files stay accessible.
@@ -114,10 +133,21 @@ hide_module_mounts() {
 	# mountinfo fields 4 (root) and 5 (mount point) are at fixed positions, before the optional fields.
 	awk '$4 ~ /^\/adb\//{print $5}' /proc/self/mountinfo 2>/dev/null \
 		| sort -u | while IFS= read -r mp; do [ -n "${mp}" ] && sus_mount "${mp}"; done
-	# optional cosmetic: ColorOS oplusex overlays (genuine stock false positive in Native Detector)
+	# optional cosmetic: ColorOS oplusex overlays (genuine stock false positive in Native Detector).
+	# These are PER-COMPONENT overlay mounts (one line each) under
+	# /system_ext/{framework,lib64}/oplusex/com.oplus.* whose mountinfo fs-type TOKEN is the generic
+	# "overlay" (NOT "oplus_overlay" — that is only the kernel module name), so the old fs-type match
+	# was dead code. Match by mount-POINT path (field 5, fixed position) containing "/oplusex/" — covers
+	# BOTH the framework and lib64 families — unioned with the fs-type match as belt-and-suspenders.
+	# Deliberately NOT a bare "overlay" match (that would also catch /product/overlay, RROs and our own
+	# magic mounts -> new inconsistencies). Line-suppression only (add_sus_mount); the mount stays live,
+	# so the oplus jars/.so keep loading. NB: the new-ABI susfs CLI (KernelSU-Next) has NO add_sus_mount,
+	# so the gate above makes this a no-op there — it is correct the day a CLI exposes the verb.
 	if [ "${cfg_hide_oplusex_overlays}" = "1" ]; then
-		awk '{for(i=6;i<=NF;i++) if($i=="-"){ft=$(i+1);break}} ft=="oplus_overlay"{print $5}' /proc/self/mountinfo 2>/dev/null \
-			| sort -u | while IFS= read -r mp; do [ -n "${mp}" ] && sus_mount "${mp}"; done
+		{
+			awk '$5 ~ /\/oplusex\//{print $5}' /proc/self/mountinfo 2>/dev/null
+			awk '{for(i=6;i<=NF;i++) if($i=="-"){ft=$(i+1);break}} ft=="oplus_overlay"{print $5}' /proc/self/mountinfo 2>/dev/null
+		} | sort -u | while IFS= read -r mp; do [ -n "${mp}" ] && sus_mount "${mp}"; done
 	fi
 }
 

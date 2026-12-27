@@ -34,8 +34,15 @@ cfg_hide_module_mounts=1    # susfs: sus_mount the stack's own module/bind mount
                             #   (only when the susfs CLI exposes add_sus_mount;
                             #    otherwise a safe no-op — never sus_path OEM files)
 cfg_hide_oplusex_overlays=0 # cosmetic: sus_mount the ColorOS oplusex overlays so
-                            #   Native Detector stops listing them. OFF: they are a
-                            #   genuine stock false positive. Needs add_sus_mount.
+                            #   Native Detector stops listing them. OFF: a genuine stock
+                            #   false positive. Needs add_sus_mount — ABSENT on the new-ABI
+                            #   (KSU-Next) susfs CLI, so a no-op there; works on a CLI that has it.
+cfg_hide_overlay_idmap=0    # cosmetic: sus_map the genuine framework-RRO idmaps
+                            #   (…FrameworkOverlay….apk@idmap in /data/resource-cache, e.g.
+                            #   GooglePermissionControllerFrameworkOverlay) + their backing .apk,
+                            #   so Native Detector stops reporting "Found Injection" from its OWN
+                            #   /proc/self/maps. OFF: a genuine Google/vendor false positive.
+                            #   Needs add_sus_map (present on the new-ABI CLI; safe no-op otherwise).
 
 # ---- bootloader / property spoofing (on by default) ------------------------
 cfg_spoof_props=1           # verified boot + ro.debuggable/secure/tags/keys...
