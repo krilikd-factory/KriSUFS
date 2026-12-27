@@ -3,6 +3,8 @@
 private chat). Runs on the GitHub Actions runner, where the network is open — this
 is how KriSUSFS publishes to Telegram, since the cloud build sandbox cannot.
 
+With TG_BANNER the post is a picture with the words and the button, and the zip follows it; if the
+picture is not accepted, the words go with the zip, so a release is never lost over its picture.
 A Telegram error warns but never fails the workflow. Nothing is sent without a token.
 
 usage: tg_send.py <zip> <version>
@@ -10,6 +12,7 @@ env:
   TG_TOKEN     bot token (required; from secrets.TELEGRAM_BOT_TOKEN)
   TG_CHAT      @group or numeric chat id (required)
   TG_TOPIC     forum topic id (optional; ignored by private chats)
+  TG_BANNER    picture over the post (optional)
   RELEASE_URL  GitHub release page (optional; shown as a button)
 """
 import html
@@ -17,8 +20,39 @@ import json
 import os
 import subprocess
 import sys
+import time
 
-CAP_LIMIT = 1024  # Telegram caption limit (visible characters)
+
+def call(token, method, args):
+    """(delivered, why not). Transient failures (empty/garbled body, 5xx, 429, network blip) are retried
+    with backoff; a clear client error (4xx other than 429) is final."""
+    cmd = ["curl", "-sS", "--max-time", "300", *args, "https://api.telegram.org/bot" + token + "/" + method]
+    desc = "error"
+    for attempt in range(1, 5):
+        resp = {}
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=360)
+            resp = json.loads(out.stdout or "{}")
+        except ValueError:
+            desc = "unreadable response: " + (out.stdout or out.stderr or "").strip()[:160]
+        except Exception as e:  # noqa: BLE001 - network/timeout etc.; never fail the build
+            desc = "request error: " + type(e).__name__  # the text of the error holds the command, and the token in it
+        else:
+            if resp.get("ok"):
+                return True, ""
+            desc = resp.get("description") or "error"
+            code = resp.get("error_code")
+            if isinstance(code, int) and 400 <= code < 500 and code != 429:
+                break  # permanent (bad chat / forbidden / bad request): do not retry
+        if attempt < 4:
+            wait = attempt * 3  # 3s, 6s, 9s
+            try:
+                wait = max(wait, int(resp.get("parameters", {}).get("retry_after", 0)))
+            except Exception:  # noqa: BLE001
+                pass
+            print("TG: attempt %d failed (%s); retry in %ds" % (attempt, desc, wait))
+            time.sleep(wait)
+    return False, desc
 
 
 def main():
@@ -29,6 +63,7 @@ def main():
     token = os.environ.get("TG_TOKEN", "").strip()
     chat = os.environ.get("TG_CHAT", "").strip()
     topic = os.environ.get("TG_TOPIC", "").strip()
+    banner = os.environ.get("TG_BANNER", "").strip()
     release_url = os.environ.get("RELEASE_URL", "").strip()
 
     if not token or not chat:
@@ -38,47 +73,31 @@ def main():
         print("TG: zip not found:", zippath)
         return 0
 
-    v = html.escape(ver)
     caption = (
-        "👁 <b>KriSUSFS " + v + "</b>\n"
+        "👁 <b>KriSUSFS " + html.escape(ver) + "</b>\n"
         "Управление SUSFS для KernelSU: скрытие root на уровне ядра.\n\n"
         "Прошить в KernelSU → перезагрузить. Нужно ядро с SUSFS."
     )
-    if len(caption) > CAP_LIMIT:
-        caption = caption[:CAP_LIMIT - 1] + "\u2026"
-
-    cmd = [
-        "curl", "-sS", "--max-time", "300",
-        "--form-string", "chat_id=" + chat,
-        "--form-string", "parse_mode=HTML",
-        "--form-string", "caption=" + caption,
-        "-F", "document=@" + zippath,
-    ]
+    where = ["--form-string", "chat_id=" + chat]
     if topic:
-        cmd += ["--form-string", "message_thread_id=" + topic]
+        where += ["--form-string", "message_thread_id=" + topic]
+    words = ["--form-string", "parse_mode=HTML", "--form-string", "caption=" + caption]
     if release_url:
-        kb = json.dumps(
-            {"inline_keyboard": [[{"text": "\U0001F680 \u0420\u0435\u043b\u0438\u0437 \u043d\u0430 GitHub", "url": release_url}]]},
-            ensure_ascii=False, separators=(",", ":"),
-        )
-        cmd += ["--form-string", "reply_markup=" + kb]
-    cmd += ["https://api.telegram.org/bot" + token + "/sendDocument"]
+        words += ["--form-string", "reply_markup=" + json.dumps(
+            {"inline_keyboard": [[{"text": "🚀 Релиз на GitHub", "url": release_url}]]}, ensure_ascii=False, separators=(",", ":"))]
 
-    try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=360)
-    except Exception as e:  # noqa: BLE001 - never fail the build on delivery
-        print("TG: request error:", e)
-        return 0
-    try:
-        resp = json.loads(out.stdout or "{}")
-    except ValueError:
-        print("TG: unreadable response:", (out.stdout or out.stderr or "")[:200])
-        return 0
-    if resp.get("ok"):
-        where = chat + (" (topic " + topic + ")" if topic else "")
-        print("TG: delivered to", where)
+    if banner and os.path.isfile(banner):
+        ok, desc = call(token, "sendPhoto", where + words + ["-F", "photo=@" + banner])
+        if ok:
+            words = []  # said already, over the zip
+        else:
+            print("TG: no picture -", desc)
+
+    ok, desc = call(token, "sendDocument", where + words + ["-F", "document=@" + zippath])
+    if ok:
+        print("TG: delivered to", chat + (" (topic " + topic + ")" if topic else ""))
     else:
-        print("TG: not sent -", resp.get("description", "error"))
+        print("TG: not sent -", desc)
     return 0
 
 

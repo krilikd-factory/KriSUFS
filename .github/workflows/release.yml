@@ -69,6 +69,7 @@ jobs:
         env:
           TG_CHAT: '@KRILIKD'
           TG_TOPIC: ${{ env.TG_TOPIC_SET }}
+          TG_BANNER: docs/assets/banner-telegram.png
           RELEASE_URL: ${{ steps.release.outputs.url }}
         run: python3 .github/scripts/tg_send.py "KriSUSFS-${{ steps.v.outputs.tag }}.zip" "${{ steps.v.outputs.tag }}"
 
