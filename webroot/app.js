@@ -499,6 +499,41 @@
     $$(".tabbar button").forEach(function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tab")); }); });
     setTab("status");   // land on Status and apply its centred layout (not just HTML defaults)
     moveInd();
+
+    // Swipe left/right to move between the four tabs (parity with ASB). Only decisive horizontal
+    // gestures count, so it never fights vertical scroll; drags that start on an editor, the
+    // language menu or a slider are left to that control.
+    (function () {
+      var ORDER = ["status", "settings", "lists", "diag"];
+      var x0 = null, y0 = null, t0 = 0, tracking = false, onBar = false, swiped = false;
+      function cur() {
+        for (var i = 0; i < ORDER.length; i++) { var v = $("v-" + ORDER[i]); if (v && !v.hidden) return i; }
+        return 0;
+      }
+      document.addEventListener("touchstart", function (e) {
+        if (e.touches && e.touches.length > 1) { tracking = false; return; }
+        var tg = e.target;
+        if (tg && tg.closest && tg.closest("input,select,textarea,[type=range],.lang-menu")) {
+          tracking = false; x0 = null; return;
+        }
+        onBar = !!(tg && tg.closest && tg.closest(".tabbar"));
+        var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); tracking = true;
+      }, { passive: true });
+      document.addEventListener("touchend", function (e) {
+        if (!tracking || x0 === null) return; tracking = false;
+        var t = (e.changedTouches && e.changedTouches[0]) || e;
+        var dx = t.clientX - x0, dy = t.clientY - y0, dt = Date.now() - t0; x0 = y0 = null;
+        if (dt > 800 || Math.abs(dx) < 55 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+        var i = cur(), ni = dx < 0 ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);
+        if (ni !== i) { if (onBar) swiped = true; setTab(ORDER[ni]); }
+      }, { passive: true });
+      // A swipe that began on the tab bar must not also fire that tab's click.
+      document.addEventListener("click", function (e) {
+        if (!swiped) return; swiped = false;
+        if (e.target && e.target.closest && e.target.closest(".tabbar")) { e.stopPropagation(); e.preventDefault(); }
+      }, true);
+    })();
+
     requestAnimationFrame(function () { var bar = document.querySelector(".tabbar"); if (bar) bar.classList.add("ind-anim"); fitBrand(); });
     window.addEventListener("resize", function () { moveInd(); fitBrand(); });
     $("btn-uname-save").addEventListener("click", saveUname);
