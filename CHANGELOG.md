@@ -18,6 +18,9 @@
   the A/B diagnostics report now explains the detect and that it is the detector's own false positive
   (the kernel's `mnt_id`-based mount hiding does not orphan these overlays, so there is nothing safe or
   useful to do about it on-device).
+- **New installer header: the all-seeing eye.** The flashable installer now opens with a framed
+  block-art eye and the `KRILIKD FACTORY` byline, in the same spirit as the KRINTEGRITY installer's key,
+  replacing the small `.-"""-.` sketch.
 
 ### Fixed
 - **No more stray `/data/adb/susfs4ksu`.** KriSUSFS keeps all of its own data in `/data/adb/krisusfs`
