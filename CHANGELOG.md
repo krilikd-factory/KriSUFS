@@ -24,6 +24,14 @@
 - **WebUI header icon = the module logo.** The top-left brand icon now renders the actual `icon.svg`
   crest (hexagon badge, gold triangle, all-seeing eye) instead of a separate simplified eye glyph, so
   the header icon is identical to the module's logo/favicon.
+- **Framework-RRO idmap hiding is now on by default** (`cfg_hide_overlay_idmap=1`). These genuine
+  `…FrameworkOverlay….apk@idmap` maps are the most common source of a Native Detector's "Found
+  Injection" verdict; the hide is view-only (the mapping keeps working), so there is no functional
+  cost. Safe no-op where the CLI lacks `add_sus_map`.
+- **/sdcard-root tool-trace sweep.** When `cfg_hide_sdcard=1`, KriSUSFS now also `sus_path`s
+  well-known analysis-tool folders that live at the storage root (e.g. MT Manager's `/sdcard/MT2`),
+  which the existing `/sdcard/Android/*` sweep could not reach. Extend the set via
+  `custom_sus_path.txt` (WebUI → "Свои пути").
 
 ### Fixed
 - **No more stray `/data/adb/susfs4ksu`.** KriSUSFS keeps all of its own data in `/data/adb/krisusfs`

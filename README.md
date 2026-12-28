@@ -55,7 +55,7 @@ A **minimal, clean** SUSFS control module. The same job as larger SUSFS managers
 |------|---------|
 | Mounts | kernel umount of module mounts · hide sus mounts from non‑root procs · `add_sus_mount` line‑suppression of the stack's own binds (capability‑aware) |
 | Paths | sus‑path / sus‑path‑loop hiding · `/data/adb` · `/data/local/tmp` · non‑standard `/sdcard/Android` · adb socket |
-| Maps | auto `sus_map` for the stack's zygisk `.so` so `/proc/self/maps` scanners don't see them · optional `sus_map` of genuine framework‑RRO idmaps (`cfg_hide_overlay_idmap`, off) so Native Detector's "Found Injection" clears · optional `sus_map` of the stack's own dex/oat/vdex/art payloads (`cfg_hide_dex_maps`, off; defensive, needs `add_sus_map`) |
+| Maps | auto `sus_map` for the stack's zygisk `.so` so `/proc/self/maps` scanners don't see them · optional `sus_map` of genuine framework‑RRO idmaps (`cfg_hide_overlay_idmap`, on) so Native Detector's "Found Injection" clears · optional `sus_map` of the stack's own dex/oat/vdex/art payloads (`cfg_hide_dex_maps`, off; defensive, needs `add_sus_map`) |
 | Kernel | `su_compat` · `selinux_hide` · AVC‑log spoof (native `avc_spoof` + susfs fallback) · uname spoof (KMI‑consistent, cached) |
 | Hygiene | remove `..5.u.S` + KSU‑manager dirs from `/sdcard` (kept clean via inotify) |
 | Properties | verified‑boot / security‑patch spoof — *delegated to KRINTEGRITY when present* |

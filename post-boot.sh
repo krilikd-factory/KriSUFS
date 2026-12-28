@@ -128,4 +128,15 @@ if [ "${cfg_hide_sdcard}" = "1" ]; then
 	done
 fi
 
+# ---- hide well-known root/analysis-tool traces in the /sdcard ROOT -----------
+# Detectors enumerate primary storage for tell-tale tool folders (e.g. MT
+# Manager's /sdcard/MT2). These sit at the /sdcard root, so the Android/* sweep
+# above never reaches them. Only hide entries that actually exist; add your own
+# tools to custom_sus_path.txt (WebUI -> "Свои пути").
+if [ "${cfg_hide_sdcard}" = "1" ]; then
+	for name in MT2; do
+		[ -e "${SD}/${name}" ] && sus_path_loop "${SD}/${name}"
+	done
+fi
+
 ksufs_log "post-boot: /sdcard swept, watches up"
