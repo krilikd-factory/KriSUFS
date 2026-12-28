@@ -34,7 +34,7 @@ jobs:
       TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TG_CHAT: ${{ github.event.inputs.chat != '' && github.event.inputs.chat || (secrets.TELEGRAM_PRIVATE_CHAT != '' && secrets.TELEGRAM_PRIVATE_CHAT || secrets.TELEGRAM_CHAT_ID) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read version
         id: v
