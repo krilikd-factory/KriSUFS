@@ -2,6 +2,12 @@
 
 ## v0.1.12
 
+### Changed
+- **Liquid-glass WebUI.** Reworked the dark/light/glass palettes to neutral AMOLED surfaces, with the
+  emerald kept for accents only, and gave the glass theme a proper translucent liquid-glass treatment
+  (diagonal wash, light top edge, soft drop) with an opaque fallback where the WebView drops
+  `backdrop-filter`. Redrew the theme (moon / sun / glass) and refresh icons to match.
+
 ### Fixed
 - **No more stray `/data/adb/susfs4ksu`.** KriSUSFS keeps all of its own data in `/data/adb/krisusfs`
   and never owned `/data/adb/susfs4ksu` — that folder is a leftover of the old `susfs4ksu` module, which
