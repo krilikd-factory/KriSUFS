@@ -1,5 +1,18 @@
 # KriSUSFS — Changelog
 
+## Unreleased
+
+### Added (experimental)
+- Stock-semantic `selinuxfs` read allows in `sepolicy.rule` for `untrusted_app`,
+  `isolated_app` and `ephemeral_app`. On stock AOSP an app can read
+  `/sys/fs/selinux/enforce` - that is how an unrooted device answers
+  "Enforcing", and a node that exists but cannot be read is what detectors
+  report as the "SELinux paradox". The rules restore the stock policy
+  semantics, so they only clear the finding when the denial is policy-borne.
+  If the block is synthesised by `ksud selinux_hide` (`cfg_selinux_hide`, on by
+  default) or by a kernel hook, the levers are that toggle or a KRILIKD-KERNEL
+  fix - the rules then apply as harmless stock duplicates.
+
 ## v0.1.5
 
 ### Changed

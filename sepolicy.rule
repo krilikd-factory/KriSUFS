@@ -4,3 +4,19 @@
 allow netd adb_data_file dir { search }
 allow zygote apk_data_file dir { search }
 allow zygote shell_data_file dir { search }
+
+# Stock-semantic selinuxfs read for app domains (experiment - see CHANGELOG).
+# On stock AOSP an app can open(2)/read(2) /sys/fs/selinux/enforce; that is how
+# an unrooted device answers "Enforcing". A node that exists but cannot be read
+# is the "SELinux paradox" detector finding. These allows restore the stock
+# policy semantics, so they only help when the denial is policy-borne. If the
+# read is blocked by a kernel hook (KernelSU-Next selinux hiding), the lever is
+# cfg_selinux_hide or a KRILIKD-KERNEL fix - the rules then apply as harmless
+# stock duplicates. Only core AOSP types are referenced, so a type that is
+# missing drops at most the single rule, never the whole file.
+allow untrusted_app selinuxfs dir { search }
+allow untrusted_app selinuxfs file { read open getattr }
+allow isolated_app selinuxfs dir { search }
+allow isolated_app selinuxfs file { read open getattr }
+allow ephemeral_app selinuxfs dir { search }
+allow ephemeral_app selinuxfs file { read open getattr }
