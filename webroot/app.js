@@ -39,7 +39,9 @@
     var pName = _brandPerPx(n, n.textContent);
     if (!pName) return;
     var size = Math.floor(avail / pName);
-    if (size < 11) size = 11; else if (size > 26) size = 26;
+    // Cap tighter than the slot would allow: a short brand ("KRISUSFS") otherwise balloons to
+    // fill the slot and dwarfs the longer family names. 17 keeps it in step with KRINTEGRITY.
+    if (size < 11) size = 11; else if (size > 17) size = 17;
     n.style.fontSize = size + "px";
     var sub = document.querySelector(".brand-sub");
     if (sub) {

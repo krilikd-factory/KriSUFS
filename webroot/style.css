@@ -112,7 +112,7 @@ a{color:var(--accent)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
 .brand-logo{
   width:38px;height:38px;flex:0 0 auto;border-radius:11px;
-  background:url(icon.png) center/120%;   /* the real module icon (same art as GitHub), enlarged so the hexagon fills the tile */
+  background:url(icon.png) center/112%;   /* the real module icon (same art as GitHub); breathing room around the hexagon matches KRINTEGRITY's key tile */
   border:1px solid var(--line);
   box-shadow:inset 0 0 0 1px rgba(255,233,168,.12),0 6px 16px -10px rgba(62,230,176,.6);
 }
@@ -205,8 +205,8 @@ html[data-theme="glass"] .theme-toggle::before{transform:translateX(54px)}
 .pop-menu button[aria-current="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:var(--accent);font-weight:700;border-color:color-mix(in srgb,var(--accent) 34%,transparent)}
 @keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 
-main{flex:1;padding:4px var(--pad) 120px;display:flex;flex-direction:column;gap:14px}
-.view{display:flex;flex-direction:column;gap:14px;animation:fade .3s var(--ease)}
+main{flex:1;padding:4px var(--pad) 90px;display:flex;flex-direction:column;gap:11px}
+.view{display:flex;flex-direction:column;gap:11px;animation:fade .3s var(--ease)}
 .view[hidden]{display:none}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
@@ -214,7 +214,7 @@ main{flex:1;padding:4px var(--pad) 120px;display:flex;flex-direction:column;gap:
 .hero{
   position:relative;overflow:hidden;border-radius:var(--r-lg);border:1px solid var(--line);
   background:var(--neutral-bg),var(--surface);--tone:var(--neutral);
-  padding:22px 18px 18px;text-align:center;box-shadow:var(--shadow);backdrop-filter:var(--glass-blur);
+  padding:15px 16px 13px;text-align:center;box-shadow:var(--shadow);backdrop-filter:var(--glass-blur);
 }
 .hero.tone-ok{background:var(--good-bg),var(--surface);--tone:var(--good)}
 .hero.tone-warn{background:var(--warn-bg),var(--surface);--tone:var(--warn)}
@@ -225,7 +225,7 @@ main{flex:1;padding:4px var(--pad) 120px;display:flex;flex-direction:column;gap:
   filter:drop-shadow(0 0 20px rgba(62,230,176,.3));
 }
 .hero-eye{
-  width:72px;height:72px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;position:relative;
+  width:56px;height:56px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;position:relative;
   background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.12),transparent 60%);
   border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);
 }
@@ -233,7 +233,7 @@ main{flex:1;padding:4px var(--pad) 120px;display:flex;flex-direction:column;gap:
   content:"";position:absolute;inset:-6px;border-radius:50%;
   border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);animation:halo 3.4s var(--ease) infinite;
 }
-.hero-eye .eye{width:40px;height:40px;position:relative;display:block;color:var(--tone);transform-origin:center;animation:eyeblink 6.4s var(--ease) infinite}
+.hero-eye .eye{width:32px;height:32px;position:relative;display:block;color:var(--tone);transform-origin:center;animation:eyeblink 6.4s var(--ease) infinite}
 .hero-eye .eye-frame{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linejoin:round}
 .hero-eye .eye-ball{transform-box:fill-box;transform-origin:center;animation:eyescan 5.6s var(--ease) infinite}
 .hero-eye .eye-iris{fill:currentColor}
@@ -242,10 +242,10 @@ main{flex:1;padding:4px var(--pad) 120px;display:flex;flex-direction:column;gap:
 @keyframes eyescan{0%,16%,100%{transform:translateX(0)}38%{transform:translateX(3.2px)}62%{transform:translateX(-3.2px)}84%{transform:translateX(0)}}
 @keyframes eyeblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}98%{transform:scaleY(1)}}
 .hero.tone-down .hero-eye::after{animation-duration:1.6s}
-.hero-verdict{font-size:24px;font-weight:800;letter-spacing:.03em;line-height:1.05;position:relative;color:var(--tone)}
-.hero-desc{margin-top:6px;font-size:13.5px;color:var(--text-2);position:relative;min-height:18px}
-.hero-chips{position:relative;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:var(--r-pill);background:var(--surface-2);border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--text-2)}
+.hero-verdict{font-size:20px;font-weight:800;letter-spacing:.03em;line-height:1.05;position:relative;color:var(--tone)}
+.hero-desc{margin-top:5px;font-size:13px;color:var(--text-2);position:relative;min-height:16px}
+.hero-chips{position:relative;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:var(--r-pill);background:var(--surface-2);border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--text-2)}
 .chip .dot{width:8px;height:8px;border-radius:50%;background:var(--neutral);flex:0 0 auto}
 .chip.on{color:var(--text)}
 .chip.on .dot{background:var(--good);box-shadow:0 0 8px var(--good)}
@@ -253,8 +253,8 @@ main{flex:1;padding:4px var(--pad) 120px;display:flex;flex-direction:column;gap:
 .chip.off .dot{background:var(--bad);box-shadow:0 0 8px var(--bad)}
 
 /* ===================== CREED (masonic slogan) ===================== */
-.creed{display:flex;align-items:center;justify-content:center;gap:12px;padding:2px 2px 4px}
-.creed-eye{width:42px;height:37px;flex:0 0 auto;color:var(--gold);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--gold) 45%,transparent))}
+.creed{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 2px 2px}
+.creed-eye{width:34px;height:30px;flex:0 0 auto;color:var(--gold);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--gold) 45%,transparent))}
 .creed-tri{fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round;opacity:.9}
 .creed-brow{fill:none;stroke:var(--gold);stroke-width:1.7;stroke-linejoin:round}
 .creed-iris{fill:var(--gold);animation:irisglow 3.6s var(--ease) infinite}
@@ -270,12 +270,12 @@ html[data-theme="light"] .creed-pupil{fill:#fff}
 
 /* ===================== CARDS ===================== */
 .card{border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);backdrop-filter:var(--glass-blur);overflow:hidden}
-.card-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
+.card-head{display:flex;align-items:center;gap:10px;padding:11px 16px 7px}
 .card-head .ico{width:22px;height:22px;color:var(--accent);flex:0 0 auto}
 .card-head h2{margin:0;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--text-2);flex:1;min-width:0}
 .card-head .tail{font-size:11px;color:var(--text-3);font-family:var(--mono)}
 .card-rule{height:1px;margin:0 16px;background:linear-gradient(90deg,transparent,var(--gold-deep),transparent);opacity:.5}
-.card-body{padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.card-body{padding:6px 16px 13px;display:flex;flex-direction:column;gap:9px}
 .kv{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14px}
 .kv .k{color:var(--text-3);white-space:nowrap}
 .kv .v{color:var(--text);text-align:right;font-weight:600;min-width:0;overflow-wrap:anywhere}
@@ -286,10 +286,10 @@ html[data-theme="light"] .creed-pupil{fill:#fff}
    with a count badge in the header. Themed via the shared surface/line/accent tokens. */
 .feat-count{flex:0 0 auto;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent);
   background:var(--surface-hi);border:1px solid var(--line);border-radius:999px;padding:1px 9px;min-width:22px;text-align:center}
-.feat-sub{font-size:11px;color:var(--text-3);letter-spacing:.04em;margin:-2px 0 2px}
-.feat-grid{display:flex;flex-wrap:wrap;gap:7px}
-.feat-chip{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--text-2);
-  background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;white-space:nowrap}
+.feat-sub{font-size:11px;color:var(--text-3);letter-spacing:.04em;margin:-3px 0 1px}
+.feat-grid{display:flex;flex-wrap:wrap;gap:6px}
+.feat-chip{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--text-2);
+  background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;white-space:nowrap}
 .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:var(--r-pill);font-size:11.5px;font-weight:700;border:1px solid transparent}
 .badge.good{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent);border-color:color-mix(in srgb,var(--good) 30%,transparent)}
 .badge.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
@@ -383,4 +383,62 @@ html[data-theme="light"] .creed-pupil{fill:#fff}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 [hidden]{display:none!important}
 .stack{display:flex;flex-direction:column;gap:12px}
+/* ===== Compact the layout on shorter viewports so the Status view fits without scrolling,
+   regardless of device DPI or webview height (a root manager gives the WebUI less than the
+   full screen). The two steps shave vertical rhythm progressively as height drops. ===== */
+@media (max-height:920px){
+  main{padding-bottom:68px;gap:9px}
+  .view{gap:9px}
+  .hero{padding:10px 16px 9px}
+  .hero-eye{width:44px;height:44px;margin-bottom:6px}
+  .hero-eye .eye{width:26px;height:26px}
+  .hero-verdict{font-size:18px}
+  .hero-desc{margin-top:4px}
+  .hero-chips{margin-top:7px}
+  .chip{padding:5px 10px}
+  .creed{gap:8px;padding:0 2px 1px}
+  .creed-eye{width:28px;height:25px}
+  .card-head{padding:9px 16px 6px}
+  .card-body{padding:5px 16px 11px;gap:6px}
+  .feat-grid{gap:5px}
+  .feat-chip{padding:4px 7px}
+}
+@media (max-height:824px){
+  main{padding-bottom:60px;gap:8px}
+  .view{gap:8px}
+  .hero{padding:8px 14px 8px}
+  .hero-eye{width:40px;height:40px;margin-bottom:4px}
+  .hero-eye .eye{width:22px;height:22px}
+  .hero-verdict{font-size:17px}
+  .hero-desc{margin-top:3px;min-height:0}
+  .hero-chips{margin-top:6px}
+  .chip{padding:4px 9px;font-size:11.5px}
+  .creed{gap:7px}
+  .creed-eye{width:24px;height:21px}
+  .creed-text{font-size:10px}
+  .card-head{padding:7px 16px 5px}
+  .card-body{gap:5px;padding:4px 16px 9px}
+  .kv{font-size:13.5px}
+  .feat-sub{margin:-3px 0 0}
+  .feat-chip{font-size:10px;padding:3px 7px}
+}
+@media (max-height:756px){
+  main{padding-bottom:52px;gap:7px}
+  .view{gap:7px}
+  .hero{padding:6px 14px 6px}
+  .hero-eye{width:36px;height:36px;margin-bottom:3px}
+  .hero-eye .eye{width:20px;height:20px}
+  .hero-verdict{font-size:16px}
+  .hero-chips{margin-top:5px}
+  .chip{padding:3px 8px;font-size:11px}
+  .creed{gap:7px;padding:0 2px 0}
+  .creed-eye{width:21px;height:19px}
+  .creed-text{font-size:9.5px;line-height:1.3}
+  .card-head{padding:6px 16px 4px}
+  .card-body{gap:4px;padding:3px 16px 8px}
+  .kv{font-size:13px}
+  .feat-sub{display:none}
+  .feat-grid{gap:4px}
+  .feat-chip{font-size:10px;padding:3px 6px}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
