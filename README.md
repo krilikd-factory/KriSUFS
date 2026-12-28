@@ -74,7 +74,7 @@ A report from another phone is welcome in [Issues](https://github.com/krilikd-fa
 
 ## 🎛️ WebUI
 
-The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), RU + EN, a live SUSFS status view and grouped toggles. You never *need* it — defaults are set to work on install.
+The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), RU + EN, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only Tier‑4 VFS probe on‑device and lets you copy the report or save it to `Download`. You never *need* it — defaults are set to work on install.
 
 ## 🚀 Install
 

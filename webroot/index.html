@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon.png">
 <script>
 /* Paint the system status/navigation bars to match the active theme before first paint, so
    the root manager never leaves its default grey strip above the header (parity with ASB /
@@ -57,12 +57,13 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 4v5h7V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-probe" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.8 15.8 L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 </defs></svg>
 
 <div id="app">
   <header class="app-header">
     <div class="brand">
-      <div class="brand-logo"><img src="icon.svg" alt="KriSUSFS" width="38" height="38"></div>
+      <div class="brand-logo" aria-hidden="true"></div>
       <div class="brand-text">
         <div class="brand-name">KRISUSFS</div>
         <div class="brand-sub" id="brand-ver" data-i18n="brand_sub">All-Seeing Ward</div>
@@ -196,6 +197,23 @@
         </div>
       </div>
     </section>
+
+    <!-- ===================== DIAGNOSTICS ===================== -->
+    <section class="view" id="v-diag" hidden>
+      <div class="card">
+        <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-probe"/></svg><h2 data-i18n="c_diag">Диагностика</h2><span class="tail">Tier&nbsp;4</span></div>
+        <div class="card-rule"></div>
+        <div class="card-body">
+          <p class="note" data-i18n="diag_desc">Проверка VFS-метаданных только на чтение: ищет рассинхрон st_dev, overlay-бэкенды и UID-разрывы, которыми детекторы ловят mount'ы. Ничего не меняет.</p>
+          <div class="diag-actions">
+            <button class="btn primary" id="btn-vfs-run"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-probe"/></svg><span class="spin"></span><span data-i18n="diag_run">Запустить проверку</span></button>
+            <button class="btn ghost" id="btn-vfs-copy" hidden><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-list"/></svg><span data-i18n="diag_copy">Копировать</span></button>
+            <button class="btn ghost" id="btn-vfs-save" hidden><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span data-i18n="diag_save">В Download</span></button>
+          </div>
+          <pre class="log" id="vfs-out" hidden></pre>
+        </div>
+      </div>
+    </section>
   </main>
 
   <nav class="tabbar" role="tablist">
@@ -223,6 +241,14 @@
         <path d="M7.5 9h9M7.5 12h9M7.5 15h5"/>
       </svg></span>
       <span class="tab-label" data-i18n="tab_lists">Списки</span>
+    </button>
+    <button data-tab="diag" role="tab">
+      <span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle class="f" cx="11" cy="11" r="6.4"/>
+        <circle cx="11" cy="11" r="6.4"/>
+        <path d="M15.8 15.8 L21 21"/>
+      </svg></span>
+      <span class="tab-label" data-i18n="tab_diag">Проверка</span>
     </button>
   </nav>
 </div>

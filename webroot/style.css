@@ -111,12 +111,11 @@ a{color:var(--accent)}
 }
 .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
 .brand-logo{
-  width:38px;height:38px;flex:0 0 auto;border-radius:11px;overflow:hidden;display:grid;place-items:center;
-  background:#02130e;
+  width:38px;height:38px;flex:0 0 auto;border-radius:11px;
+  background:url(icon.png) center/120%;   /* the real module icon (same art as GitHub), enlarged so the hexagon fills the tile */
   border:1px solid var(--line);
-  box-shadow:0 6px 16px -10px rgba(62,230,176,.6);
+  box-shadow:inset 0 0 0 1px rgba(255,233,168,.12),0 6px 16px -10px rgba(62,230,176,.6);
 }
-.brand-logo img{width:100%;height:100%;display:block;object-fit:cover}
 .brand-text{min-width:0}
 .brand-name{
   /* Fluid fallback; app.js fitBrand() then sizes it exactly to the room beside it:
@@ -313,6 +312,10 @@ html[data-theme="light"] .creed-pupil{fill:#fff}
 .btn.busy .spin{display:block}.btn.busy .btn-ico{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .btn-row{display:flex;gap:10px}.btn-row .btn{flex:1}
+/* Diagnostics action cluster: Run full-width on top, Copy + Save share the next row. */
+.diag-actions{display:flex;flex-wrap:wrap;gap:10px}
+.diag-actions .btn{flex:1 1 0}      /* Copy + Save share one row (base .btn is width:100%) */
+#btn-vfs-run{flex:1 1 100%}         /* Run spans the full width on its own row */
 
 /* ---------- switch rows ---------- */
 .row{display:flex;align-items:center;gap:12px;padding:4px 0}

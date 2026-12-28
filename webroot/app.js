@@ -5,6 +5,8 @@
   var CFG = "/data/adb/krisusfs/config.sh";
   var SUSFS = "/data/adb/ksu/bin/susfs";
   var PERSIST = "/data/adb/krisusfs";
+  var PROBE = "/data/adb/modules/krisusfs/diagnostics/vfs_probe.sh";
+  var lastVfs = "";
   var $ = function (id) { return document.getElementById(id); };
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
 
@@ -69,7 +71,13 @@
       b_save_uname: "Сохранить uname", b_save_lists: "Сохранить списки", b_log: "Показать лог",
       reboot_note: "Большинство изменений SUSFS применяются после перезагрузки.",
       lists_note: "По одному пути в строке. Строки с # игнорируются.",
-      tab_status: "Статус", tab_settings: "Защита", tab_lists: "Списки",
+      tab_status: "Статус", tab_settings: "Защита", tab_lists: "Списки", tab_diag: "Проверка",
+      c_diag: "Диагностика",
+      diag_desc: "Проверка VFS-метаданных только на чтение: ищет рассинхрон st_dev, overlay-бэкенды и UID-разрывы, которыми детекторы ловят mount'ы. Ничего не меняет.",
+      diag_run: "Запустить проверку", diag_copy: "Копировать", diag_save: "В Download",
+      diag_busy: "Идёт проверка VFS… (до ~30 с)", diag_copied: "Скопировано",
+      diag_saved: "Отчёт сохранён:", diag_missing: "Скрипт проверки не найден в модуле.",
+      diag_nobridge: "Нет root-моста: открой WebUI в root-менеджере.", diag_empty: "Пустой вывод.",
       marker_clean: "чисто", marker_leak: "утечка", saved: "Сохранено",
       reboot_apply: "Сохранено — применится после перезагрузки", err: "Ошибка",
       defer: "спуфинг свойств отдан KRINTEGRITY",
@@ -113,7 +121,13 @@
       b_save_uname: "Save uname", b_save_lists: "Save lists", b_log: "Show log",
       reboot_note: "Most SUSFS changes take effect after a reboot.",
       lists_note: "One path per line. Lines starting with # are ignored.",
-      tab_status: "Status", tab_settings: "Ward", tab_lists: "Lists",
+      tab_status: "Status", tab_settings: "Ward", tab_lists: "Lists", tab_diag: "Check",
+      c_diag: "Diagnostics",
+      diag_desc: "Read-only VFS-metadata probe: looks for st_dev mismatches, overlay backends and UID gaps that detectors use to catch mounts. It changes nothing.",
+      diag_run: "Run check", diag_copy: "Copy", diag_save: "To Download",
+      diag_busy: "Running VFS probe… (up to ~30s)", diag_copied: "Copied",
+      diag_saved: "Report saved:", diag_missing: "Probe script not found in the module.",
+      diag_nobridge: "No root bridge: open the WebUI in a root manager.", diag_empty: "Empty output.",
       marker_clean: "clean", marker_leak: "leak", saved: "Saved",
       reboot_apply: "Saved — applies after reboot", err: "Error",
       defer: "property spoofing delegated to KRINTEGRITY",
@@ -384,7 +398,7 @@
     ind.style.setProperty("--ind-x", on.offsetLeft + "px");
   }
   function setTab(name) {
-    ["status", "settings", "lists"].forEach(function (n) { $("v-" + n).hidden = n !== name; });
+    ["status", "settings", "lists", "diag"].forEach(function (n) { $("v-" + n).hidden = n !== name; });
     $$(".tabbar button").forEach(function (b) {
       var on = b.getAttribute("data-tab") === name;
       b.classList.toggle("is-active", on);
@@ -422,6 +436,49 @@
     });
   }
 
+  // ---- Diagnostics (Tier-4 VFS probe) -------------------------------------
+  // Runs the read-only probe shipped inside the module and shows its output.
+  // The probe needs root; the manager's WebUI exec bridge runs as root.
+  function vfsRun() {
+    var b = $("btn-vfs-run"); b.classList.add("busy");
+    var box = $("vfs-out"); box.hidden = false; box.textContent = t("diag_busy");
+    $("btn-vfs-copy").hidden = true; $("btn-vfs-save").hidden = true;
+    sh("if [ -f " + PROBE + " ]; then sh " + PROBE + " 2>&1; else echo __MISSING__; fi").then(function (r) {
+      b.classList.remove("busy");
+      if (r.code === 127) { box.textContent = t("diag_nobridge"); return; }
+      var o = (r.stdout || "").replace(/\s+$/, "");
+      if (o === "__MISSING__") { box.textContent = t("diag_missing"); return; }
+      if (!o) { box.textContent = (r.stderr || "").trim() || t("diag_empty"); return; }
+      lastVfs = o; box.textContent = o;
+      $("btn-vfs-copy").hidden = false; $("btn-vfs-save").hidden = false;
+    });
+  }
+  function b64utf8(s) { try { return btoa(unescape(encodeURIComponent(s))); } catch (e) { return btoa(s); } }
+  function fallbackCopy(s) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = document.execCommand("copy"); document.body.removeChild(ta); return ok;
+    } catch (e) { return false; }
+  }
+  function copyText(s) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(s).then(function () { return true; }, function () { return fallbackCopy(s); });
+    }
+    return Promise.resolve(fallbackCopy(s));
+  }
+  function vfsCopy() {
+    if (!lastVfs) return;
+    copyText(lastVfs).then(function (ok) { toast(ok ? t("diag_copied") : t("err"), !ok); });
+  }
+  function vfsSave() {
+    if (!lastVfs) return;
+    var cmd = "mkdir -p /sdcard/Download; f=/sdcard/Download/krisusfs_vfs_$(date +%Y%m%d_%H%M%S).txt; " +
+      "printf '%s' '" + b64utf8(lastVfs) + "' | base64 -d > \"$f\" 2>/dev/null && echo \"$f\"";
+    out(cmd).then(function (p) { p = (p || "").trim(); toast(p ? (t("diag_saved") + " " + p) : t("err"), !p); });
+  }
+
   function init() {
     setTheme(localStorage.getItem("krisusfs_theme") || localStorage.getItem("krisufs_theme") || "dark");
     applyI18n(); buildLangMenu(); updateLangCode(); buildToggles();
@@ -446,6 +503,9 @@
         box.textContent = x || "(empty — enable the debug log toggle)"; box.hidden = false;
       });
     });
+    $("btn-vfs-run").addEventListener("click", vfsRun);
+    $("btn-vfs-copy").addEventListener("click", vfsCopy);
+    $("btn-vfs-save").addEventListener("click", vfsSave);
 
     loadState();
   }
