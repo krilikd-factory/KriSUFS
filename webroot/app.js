@@ -505,18 +505,21 @@
     // language menu or a slider are left to that control.
     (function () {
       var ORDER = ["status", "settings", "lists", "diag"];
-      var x0 = null, y0 = null, t0 = 0, tracking = false, onBar = false, swiped = false;
+      var x0 = null, y0 = null, t0 = 0, tracking = false, swiped = false;
       function cur() {
         for (var i = 0; i < ORDER.length; i++) { var v = $("v-" + ORDER[i]); if (v && !v.hidden) return i; }
         return 0;
       }
       document.addEventListener("touchstart", function (e) {
+        // Clear the stray-tap latch per gesture: Chromium drops the trailing click once a touch
+        // moves past the slop (a >=55px swipe always does), so a flag armed on the last swipe may
+        // never have been consumed; without this reset it would swallow this new, deliberate tap.
+        swiped = false;
         if (e.touches && e.touches.length > 1) { tracking = false; return; }
         var tg = e.target;
         if (tg && tg.closest && tg.closest("input,select,textarea,[type=range],.lang-menu")) {
           tracking = false; x0 = null; return;
         }
-        onBar = !!(tg && tg.closest && tg.closest(".tabbar"));
         var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); tracking = true;
       }, { passive: true });
       document.addEventListener("touchend", function (e) {
@@ -525,12 +528,14 @@
         var dx = t.clientX - x0, dy = t.clientY - y0, dt = Date.now() - t0; x0 = y0 = null;
         if (dt > 800 || Math.abs(dx) < 55 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
         var i = cur(), ni = dx < 0 ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);
-        if (ni !== i) { if (onBar) swiped = true; setTab(ORDER[ni]); }
+        // Arm on any tab-changing swipe (bar or content), so a trailing click never falls through
+        // onto a control in the view just swapped in; touchstart re-arms per gesture.
+        if (ni !== i) { swiped = true; setTab(ORDER[ni]); }
       }, { passive: true });
-      // A swipe that began on the tab bar must not also fire that tab's click.
+      // Swallow exactly one trailing click after a swipe, wherever it lands.
       document.addEventListener("click", function (e) {
         if (!swiped) return; swiped = false;
-        if (e.target && e.target.closest && e.target.closest(".tabbar")) { e.stopPropagation(); e.preventDefault(); }
+        e.stopPropagation(); e.preventDefault();
       }, true);
     })();
 
