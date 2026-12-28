@@ -154,7 +154,22 @@ chmod 0755 "${MODPATH}/post-fs-data.sh" "${MODPATH}/boot-completed.sh" \
 # under the former name is still there, it goes away only at the reboot
 [ "${KSU_HAS_HOT_INSTALL}" = "true" ] && [ ! -d "${MODULES_DIR}/${OLD_ID}" ] && export MODULE_HOT_INSTALL_REQUEST=true
 
-update_desc "Waiting for reboot ⏱️"
-ui_print ""
-ui_print "  Installed. Reboot, then open the KriSUSFS WebUI."
-ui_print ""
+# Honest card status, so it never contradicts the installer.
+# Updating over an already-installed, enabled KriSUSFS does NOT drop protection: the running
+# version stays mounted and armed until the reboot, so the card must not read "Waiting for
+# reboot" (which implies the module is off). It is already active — the reboot only swaps in
+# this build. Only a genuinely fresh install (no live module dir, or a disabled/removed one) is
+# inactive until the first boot arms it.
+if [ -d "${MODULES_DIR}/krisusfs" ] && [ ! -f "${MODULES_DIR}/krisusfs/disable" ] \
+	&& [ ! -f "${MODULES_DIR}/krisusfs/remove" ]; then
+	update_desc "Active ✅ · reboot applies the update"
+	ui_print ""
+	ui_print "  Updated. Protection stays active from the running version —"
+	ui_print "  reboot when convenient to apply this build. No rush."
+	ui_print ""
+else
+	update_desc "Inactive — reboot to arm ⏱️"
+	ui_print ""
+	ui_print "  Installed. Reboot to arm, then open the KriSUSFS WebUI."
+	ui_print ""
+fi
