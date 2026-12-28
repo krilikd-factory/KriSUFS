@@ -42,6 +42,19 @@ for c in /data/adb/ksu/bin/ksu_susfs /data/adb/ap/bin/ksu_susfs ksu_susfs susfs;
   if command -v "$c" >/dev/null 2>&1 || [ -x "$c" ]; then SUS="$c"; break; fi
 done
 
+ASBLOG=/data/adb/asb/vendor_mounts.log
+
+# КРИТИЧНО: мы бежим под root, а susfs-спуф st_dev (ASB add/update_sus_kstat)
+# рассчитан на NON-su. Поэтому root видит сырое устройство бинда даже когда
+# детектор (не-root) уже видит выровненный /odm. Чтобы отличить реальную утечку
+# от root-артефакта, для каждого кандидата дополнительно смотрим: (1) что ASB
+# записал в лог про kstat этого пути и (2) st_dev глазами uid 2000 (не-root).
+# Форму `su <uid>` определяем один раз.
+SU_UID=""
+if [ "$(su 2000 -c 'id -u' 2>/dev/null | tr -cd 0-9)" = 2000 ]; then SU_UID="pos"
+elif [ "$(su -u 2000 -c 'id -u' 2>/dev/null | tr -cd 0-9)" = 2000 ]; then SU_UID="dashu"
+fi
+
 # ---- helpers ---------------------------------------------------------------
 
 # st_dev как его видит stat() (после susfs-hook) — десятичное число, или пусто.
@@ -71,6 +84,28 @@ mnt_id_of() {
 # есть ли mnt_id среди видимых mountinfo (поле 1)?
 mnt_id_visible() { awk -v id="$1" '$1==id{f=1} END{exit !f}' "$MI" 2>/dev/null; }
 
+# st_dev пути глазами uid (не-root), или "н/д" если su-as-uid недоступно.
+dev_as_uid() {
+  case "$SU_UID" in
+    pos)   su "$1" -c "stat -c %d '$2'" 2>/dev/null | tr -cd 0-9 ;;
+    dashu) su -u "$1" -c "stat -c %d '$2'" 2>/dev/null | tr -cd 0-9 ;;
+    *) echo "н/д" ;;
+  esac
+}
+
+# последний результат odm_sus_kstat для пути из ASB-лога.
+asb_kstat_state() {
+  [ -f "$ASBLOG" ] || { echo "нет-лога"; return; }
+  _r=$(grep -F "sus_kstat" "$ASBLOG" 2>/dev/null | grep -F "target=$1" | tail -n1)
+  case "$_r" in
+    *result=applied*)         echo "applied" ;;
+    *result=apply_failed*)    echo "apply_failed" ;;
+    *result=snapshot_failed*) echo "snapshot_failed" ;;
+    *result=snapshot*)        echo "snapshot" ;;
+    *)                        echo "нет-записи" ;;
+  esac
+}
+
 # st_dev первого нетронутого соседа файла в его каталоге (или "?").
 sib_dev() {
   _d=$(dirname "$1")
@@ -94,7 +129,10 @@ sep
 # A + B + C: системные файлы, модифицированные модулями (KernelSU overlay/mount)
 # =============================================================================
 echo "[A/B/C] Модифицированные системные файлы (из /data/adb/modules/*/system*):"
-echo "  '!' = кандидат в утечку; пусто = оверлеи читаются как родной раздел (хорошо)"
+echo "  '!' = кандидат (ROOT-вид, сырой). Вердикт — по строке ниже:"
+echo "  uid2000-st_dev = соседу ИЛИ ASB-kstat=applied -> детектор НЕ видит, это ок."
+echo "  uid2000-st_dev = root-у (и != соседу) + kstat не applied -> реальная утечка."
+echo "  su-as-uid доступно: ${SU_UID:-НЕТ (uid2000 будет 'н/д')}"
 sep
 
 for moddir in /data/adb/modules/*/; do
@@ -122,14 +160,17 @@ for moddir in /data/adb/modules/*/; do
       if [ -n "$v" ]; then
         echo "  ! $live"
         echo "      backend=$fs($src $mm) st_dev=$dev mnt_id=$mid(видим:$vis) <=$v"
+        echo "      ASB-kstat=$(asb_kstat_state "$live")  uid2000-st_dev=$(dev_as_uid 2000 "$live")  (root=$dev сырой)"
       fi
     done
   done
 done
 echo
 echo "  'A:backend=overlay/tmpfs' — файл виден не на erofs/разделе, а на оверлее."
-echo "  'B:st_dev!=сосед'         — kstat не выровнял устройство (bind светит)."
+echo "  'B:st_dev!=сосед'         — устройство не выровнено (bind/overlay светит)."
 echo "  'C:mnt_id-утечка'         — скрытый mount утекает через fdinfo (susfs-фикс)."
+echo "  ВАЖНО: root видит МИМО susfs-спуфа. Решает строка 'uid2000-st_dev':"
+echo "  = соседу (или ASB-kstat=applied) -> детектор НЕ видит, НЕ чинить."
 sep
 
 # =============================================================================
@@ -150,7 +191,9 @@ do
   if [ -n "$dev" ] && [ "$dev" = "$sdev" ]; then
     echo "  ok  $t  (st_dev=$dev fs=$fs как у соседей — kstat/биндинг чистый)"
   else
-    echo "  !!  $t  (st_dev=$dev fs=$fs $mm, сосед=$sdev — светит)"
+    echo "  ??  $t  (root-st_dev=$dev fs=$fs $mm, сосед-root=$sdev)"
+    echo "        ASB-kstat=$(asb_kstat_state "$t")  uid2000-st_dev=$(dev_as_uid 2000 "$t")"
+    echo "        -> applied/uid2000=сосед = скрыто от детектора; иначе реальный пробел"
   fi
 done
 echo "  (нет файла — цель на этом устройстве отсутствует, это норма)"
