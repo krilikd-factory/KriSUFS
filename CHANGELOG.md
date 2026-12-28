@@ -7,6 +7,17 @@
   emerald kept for accents only, and gave the glass theme a proper translucent liquid-glass treatment
   (diagonal wash, light top edge, soft drop) with an opaque fallback where the WebView drops
   `backdrop-filter`. Redrew the theme (moon / sun / glass) and refresh icons to match.
+- **Honest handling of the OnePlus `oplusex` "Inconsistent Mount".** Native Detector lists the stock
+  ColorOS `/system_ext/**/oplusex/com.oplus.*` overlays as an inconsistent mount. This is a *stock*
+  false positive — the same overlays appear on **non-rooted** OnePlus — and it cannot be
+  line-suppressed on the new-ABI SUSFS CLI (which no longer exposes `add_sus_mount`), while unmounting
+  the live overlays would break ColorOS. KriSUSFS now says so plainly instead of pretending: the
+  off-by-default `cfg_hide_oplusex_overlays` logs a clear note rather than a silent no-op, the code
+  documents the parent-orphan mechanism behind "Inconsistent Mount" (hiding a parent makes its
+  children look inconsistent, so KriSUSFS only ever hides its *own* mounts, never a stock parent), and
+  the A/B diagnostics report now explains the detect and that it is the detector's own false positive
+  (the kernel's `mnt_id`-based mount hiding does not orphan these overlays, so there is nothing safe or
+  useful to do about it on-device).
 
 ### Fixed
 - **No more stray `/data/adb/susfs4ksu`.** KriSUSFS keeps all of its own data in `/data/adb/krisusfs`

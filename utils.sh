@@ -136,6 +136,14 @@ hide_overlay_idmaps() {
 	done
 }
 
+# Honest log for the OnePlus oplusex "Inconsistent Mount" false positive (see hide_module_mounts).
+# Fires only when the user asked for the (off-by-default) cosmetic hide but we will not / cannot do
+# it safely, so the state is explained in the log instead of silently ignored.
+oplusex_false_positive_note() {
+	[ "${cfg_hide_oplusex_overlays}" = "1" ] || return 0
+	ksufs_log "oplusex: Native Detector 'Inconsistent Mount' on /system_ext/**/oplusex/com.oplus.* is a STOCK OnePlus false positive (it shows on non-rooted OnePlus too). No safe userspace hide on this CLI: add_sus_mount is gone (new-ABI) and try_umount would break live ColorOS overlays. Left visible on purpose, and it is harmless: it is the detector's OWN false positive (fixable only detector-side), and the kernel's mnt_id-based mount hiding does not orphan these overlays, so there is nothing to cure on-device."
+}
+
 # Hide the stack's own module/bind mounts (and, optionally, the ColorOS oplusex
 # overlays) from app-visible /proc/self/mountinfo WITHOUT unmounting them — pure
 # cosmetic line-suppression, so the mount stays live and files stay accessible.
@@ -143,25 +151,34 @@ hide_overlay_idmaps() {
 # it needs susfs add_sus_mount. If the installed CLI lacks it, this is a safe
 # no-op (we never sus_path an OEM file — that breaks it and does not clear the
 # mountinfo line).
+#
+# On "Inconsistent Mount" (Native Detector): the detector reads /proc/self/mountinfo and flags any
+# child record whose parent-id (field 2) names a mount-id (field 1) that is MISSING from the app's
+# view — a hidden parent that orphaned its children. So OVER-hiding is what manufactures this detect:
+# hide a parent, its children turn "inconsistent". That is why we suppress only our OWN /adb-rooted
+# bind mounts (and, if asked, the oplusex CHILD lines themselves), never a stock parent, and never
+# with a bare "overlay" match.
 hide_module_mounts() {
 	if ! susfs_supports add_sus_mount; then
-		ksufs_log "module-mounts: susfs CLI has no add_sus_mount -> skipped (keep it surgical, nothing broken)"
+		# new-ABI susfs CLI (KernelSU-Next, SUSFS v2.x) dropped add_sus_mount — there is no verb left
+		# to line-suppress an arbitrary mount. The only mount lever is the kernel's
+		# hide_sus_mnts_for_non_su_procs (cfg_hide_sus_mounts), which hides KSU-made sus mounts, not
+		# stock ones. Safe no-op here; nothing broken.
+		ksufs_log "module-mounts: susfs CLI has no add_sus_mount (new-ABI KSU-Next) -> line-suppression skipped"
+		oplusex_false_positive_note
 		return 0
 	fi
 	# the stack's own bind mounts (root field under /adb/… e.g. ASB/KriZygisk on OEM my_* partitions).
 	# mountinfo fields 4 (root) and 5 (mount point) are at fixed positions, before the optional fields.
 	awk '$4 ~ /^\/adb\//{print $5}' /proc/self/mountinfo 2>/dev/null \
 		| sort -u | while IFS= read -r mp; do [ -n "${mp}" ] && sus_mount "${mp}"; done
-	# optional cosmetic: ColorOS oplusex overlays (genuine stock false positive in Native Detector).
-	# These are PER-COMPONENT overlay mounts (one line each) under
-	# /system_ext/{framework,lib64}/oplusex/com.oplus.* whose mountinfo fs-type TOKEN is the generic
-	# "overlay" (NOT "oplus_overlay" — that is only the kernel module name), so the old fs-type match
-	# was dead code. Match by mount-POINT path (field 5, fixed position) containing "/oplusex/" — covers
-	# BOTH the framework and lib64 families — unioned with the fs-type match as belt-and-suspenders.
-	# Deliberately NOT a bare "overlay" match (that would also catch /product/overlay, RROs and our own
-	# magic mounts -> new inconsistencies). Line-suppression only (add_sus_mount); the mount stays live,
-	# so the oplus jars/.so keep loading. NB: the new-ABI susfs CLI (KernelSU-Next) has NO add_sus_mount,
-	# so the gate above makes this a no-op there — it is correct the day a CLI exposes the verb.
+	# optional cosmetic: ColorOS oplusex overlays (stock OnePlus false positive in Native Detector).
+	# Only reached on a CLI that DOES expose add_sus_mount. Match by mount-POINT (field 5) containing
+	# "/oplusex/" — covers both the framework and lib64 families — unioned with the oplus_overlay
+	# fs-type match (the generic "overlay" token alone is deliberately NOT matched: it would also catch
+	# /product/overlay, RROs and our own magic mounts). Line-suppression only; the mount stays live, so
+	# the oplus jars/.so keep loading. We suppress the oplusex CHILD lines themselves, never their
+	# parent, so hiding them creates no new orphan (see the "Inconsistent Mount" note above).
 	if [ "${cfg_hide_oplusex_overlays}" = "1" ]; then
 		{
 			awk '$5 ~ /\/oplusex\//{print $5}' /proc/self/mountinfo 2>/dev/null

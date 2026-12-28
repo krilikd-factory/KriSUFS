@@ -33,10 +33,17 @@ cfg_hide_zygisk_maps=1      # susfs: sus_map the stack's zygisk .so (KriZygisk e
 cfg_hide_module_mounts=1    # susfs: sus_mount the stack's own module/bind mounts
                             #   (only when the susfs CLI exposes add_sus_mount;
                             #    otherwise a safe no-op — never sus_path OEM files)
-cfg_hide_oplusex_overlays=0 # cosmetic: sus_mount the ColorOS oplusex overlays so
-                            #   Native Detector stops listing them. OFF: a genuine stock
-                            #   false positive. Needs add_sus_mount — ABSENT on the new-ABI
-                            #   (KSU-Next) susfs CLI, so a no-op there; works on a CLI that has it.
+cfg_hide_oplusex_overlays=0 # OnePlus/ColorOS /system_ext/**/oplusex/com.oplus.* overlays that
+                            #   Native Detector lists as "Inconsistent Mount". This is a STOCK
+                            #   false positive — the same overlays show on NON-rooted OnePlus, so
+                            #   it is not a stack trace. Leave it OFF. When set, it only
+                            #   line-suppresses via add_sus_mount — ABSENT on the new-ABI (KSU-Next)
+                            #   CLI, so a no-op there (an honest note is logged instead). NEVER hide
+                            #   these with try_umount/sus_path: unmounting live oplus overlays breaks
+                            #   ColorOS. It is harmless — the detector's OWN false positive (fixable
+                            #   only detector-side); the kernel's mnt_id-based hiding does not orphan
+                            #   these, so there is nothing to cure on-device. See utils.sh
+                            #   hide_module_mounts.
 cfg_hide_overlay_idmap=0    # cosmetic: sus_map the genuine framework-RRO idmaps
                             #   (…FrameworkOverlay….apk@idmap in /data/resource-cache, e.g.
                             #   GooglePermissionControllerFrameworkOverlay) + their backing .apk,
