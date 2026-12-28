@@ -401,6 +401,10 @@
   }
   function setTab(name) {
     ["status", "settings", "lists", "diag"].forEach(function (n) { $("v-" + n).hidden = n !== name; });
+    // Vertically centre the short Status page (like KRINTEGRITY's overview); leave the taller
+    // tabs top-aligned so they scroll from the top. `safe center` falls back to top on overflow.
+    var mainEl = document.querySelector("main");
+    if (mainEl) mainEl.classList.toggle("vcenter", name === "status");
     $$(".tabbar button").forEach(function (b) {
       var on = b.getAttribute("data-tab") === name;
       b.classList.toggle("is-active", on);
@@ -493,6 +497,7 @@
     $("btn-reload").addEventListener("click", function () { loadState(); toast(t("saved")); });
     (function () { var tg = $("tg-link"); if (tg) tg.addEventListener("click", function () { sh("am start -a android.intent.action.VIEW -d 'tg://resolve?domain=KRILIKD' >/dev/null 2>&1 || am start -a android.intent.action.VIEW -d 'https://t.me/KRILIKD' >/dev/null 2>&1"); }); })();
     $$(".tabbar button").forEach(function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tab")); }); });
+    setTab("status");   // land on Status and apply its centred layout (not just HTML defaults)
     moveInd();
     requestAnimationFrame(function () { var bar = document.querySelector(".tabbar"); if (bar) bar.classList.add("ind-anim"); fitBrand(); });
     window.addEventListener("resize", function () { moveInd(); fitBrand(); });
