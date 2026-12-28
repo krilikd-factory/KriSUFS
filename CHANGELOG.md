@@ -21,6 +21,9 @@
 - **New installer header: the all-seeing eye.** The flashable installer now opens with a framed
   block-art eye and the `KRILIKD FACTORY` byline, in the same spirit as the KRINTEGRITY installer's key,
   replacing the small `.-"""-.` sketch.
+- **WebUI header icon = the module logo.** The top-left brand icon now renders the actual `icon.svg`
+  crest (hexagon badge, gold triangle, all-seeing eye) instead of a separate simplified eye glyph, so
+  the header icon is identical to the module's logo/favicon.
 
 ### Fixed
 - **No more stray `/data/adb/susfs4ksu`.** KriSUSFS keeps all of its own data in `/data/adb/krisusfs`

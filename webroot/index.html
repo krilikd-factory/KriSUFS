@@ -41,24 +41,6 @@
 
 <!-- ===== inline SVG sprite ===== -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="i-logo" viewBox="0 0 64 64">
-    <defs>
-      <linearGradient id="lg-eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9fff0"/><stop offset=".5" stop-color="#3ee6b0"/><stop offset="1" stop-color="#0f7a5a"/></linearGradient>
-      <linearGradient id="lg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#c79a3a"/></linearGradient>
-      <radialGradient id="rg-iris" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#eafff9"/><stop offset=".55" stop-color="#3ee6b0"/><stop offset="1" stop-color="#0c5f47"/></radialGradient>
-    </defs>
-    <!-- masonic rays -->
-    <g stroke="url(#lg-gold)" stroke-width="2" stroke-linecap="round" opacity=".92">
-      <path d="M32 13V6"/><path d="M19.5 16.5 16 11"/><path d="M44.5 16.5 48 11"/>
-    </g>
-    <!-- eye almond: emerald fill, gold rim -->
-    <path d="M8 34C18 21 46 21 56 34 46 47 18 47 8 34Z" fill="url(#lg-eye)" stroke="url(#lg-gold)" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M8 34C18 21 46 21 56 34" fill="none" stroke="#04140f" stroke-opacity=".3" stroke-width="2.2"/>
-    <!-- iris with depth, gold ring -->
-    <circle cx="32" cy="34" r="11" fill="url(#rg-iris)" stroke="url(#lg-gold)" stroke-width="1.7"/>
-    <circle cx="32" cy="34" r="4.6" fill="#04140f"/>
-    <circle cx="28.4" cy="30.4" r="1.9" fill="#eafff9" opacity=".9"/>
-  </symbol>
   <symbol id="i-eye" viewBox="0 0 48 48">
     <path d="M6 24 C13 14 35 14 42 24 C35 34 13 34 6 24 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
     <circle cx="24" cy="24" r="6" fill="currentColor"/>
@@ -80,7 +62,7 @@
 <div id="app">
   <header class="app-header">
     <div class="brand">
-      <div class="brand-logo"><svg viewBox="0 0 64 64"><use href="#i-logo"/></svg></div>
+      <div class="brand-logo"><img src="icon.svg" alt="KriSUSFS" width="38" height="38"></div>
       <div class="brand-text">
         <div class="brand-name">KRISUSFS</div>
         <div class="brand-sub" id="brand-ver" data-i18n="brand_sub">All-Seeing Ward</div>
