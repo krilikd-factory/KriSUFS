@@ -22,6 +22,7 @@
   <a href="https://github.com/krilikd-factory/KriSUSFS/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/krilikd-factory/KriSUSFS/ci.yml?branch=main&style=for-the-badge&logo=github&label=CI" alt="CI"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/📝_Changelog-334155?style=for-the-badge" alt="Changelog"></a>
   <a href="https://t.me/KRILIKD"><img src="https://img.shields.io/badge/Telegram-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram"></a>
+  <a href="#-support-the-project"><img src="https://img.shields.io/badge/Support%20KriSUSFS-DB2777?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Support KriSUSFS development"></a>
 </p>
 
 ---
@@ -87,6 +88,38 @@ Requires **arm64 KernelSU + a SUSFS‑enabled kernel** (the KRILIKD kernels ship
 ## 🙏 Credits
 
 Built on **SUSFS** (simonpunk) and **KernelSU** (tiann). Packaged by **krilikd** — packaging, WebUI and branding only, no claim of authorship over SUSFS or KernelSU. Full details in [CREDITS.md](CREDITS.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [NOTICE](NOTICE).
+
+## ⭐ Support the project
+
+**If KriSUSFS keeps root hidden on your device, consider supporting its development.** Voluntary contributions help sustain development time, device testing, debugging, documentation and release maintenance. Every contribution is appreciated, regardless of size.
+
+KriSUSFS remains free and open source. Donations do not unlock features or guarantee priority support. If you cannot donate, testing, constructive feedback and sharing the project are equally welcome.
+
+Choose a one-time contribution via PayPal or Revolut below; cryptocurrency options are available in the expandable section.
+
+- 💬 [Telegram](https://t.me/KRILIKD)
+- 🐛 [Report an issue on GitHub](https://github.com/krilikd-factory/KriSUSFS/issues)
+- ⭐ Star the repository
+
+<p align="center">
+  <a href="https://paypal.me/lugaru46"><img src="https://img.shields.io/badge/PayPal-Support-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal"></a>
+  <a href="https://revolut.me/dmytroa6f7"><img src="https://img.shields.io/badge/Revolut-Support-191C1F?style=for-the-badge&logo=revolut&logoColor=white" alt="Revolut"></a>
+</p>
+
+<details>
+<summary><b>🪙 Crypto</b> — BTC · ETH · USDT · USDC · SOL · GRAM</summary>
+
+| Asset | Network | Address |
+|:--|:--|:--|
+| <img src="https://img.shields.io/badge/BTC-F7931A?style=flat-square&logo=bitcoin&logoColor=white" alt="BTC"> | Bitcoin | `3FFogzCGvtJJN4dpxE9QVh1LXJmfFW76ij` |
+| <img src="https://img.shields.io/badge/ETH-627EEA?style=flat-square&logo=ethereum&logoColor=white" alt="ETH"> | Ethereum | `0x7ecB66B9F29919D05f602Ba849AB7fAacbe8787e` |
+| <img src="https://img.shields.io/badge/USDT-26A17B?style=flat-square&logo=tether&logoColor=white" alt="USDT"> | TRON · TRC-20 | `TWfAxWvU5MRjm87Qsy8uXep7Z3AFAiATuo` |
+| <img src="https://img.shields.io/badge/USDC-2775CA?style=flat-square&logo=circle&logoColor=white" alt="USDC"> | Solana | `Epvu3PZR3AVqKYpJeHzQm1WUnn22uM2bEkgmqePMX6tN` |
+| <img src="https://img.shields.io/badge/SOL-9945FF?style=flat-square&logo=solana&logoColor=white" alt="SOL"> | Solana | `Epvu3PZR3AVqKYpJeHzQm1WUnn22uM2bEkgmqePMX6tN` |
+| <img src="https://img.shields.io/badge/GRAM-0098EA?style=flat-square&logo=ton&logoColor=white" alt="GRAM"> | TON | `UQBj9WmZLqZA7kVU3prBM9gxrbr8d569RrrFD7qLe6FblONc` |
+
+<sub>Send only the listed asset on the listed network — a transfer on another network will not arrive.</sub>
+</details>
 
 ## 📜 License
 
