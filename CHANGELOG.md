@@ -2,6 +2,13 @@
 
 ## v0.1.12
 
+### Added
+- **VFS-probe диагностика (`diagnostics/vfs_probe.sh`).** Read-only сбор улик по VFS/метаданным для
+  Tier-4/5 находок детекторов: backend модифицированных системных файлов (overlay/tmpfs вместо erofs),
+  рассинхрон `st_dev` с соседями (проверка ASB `add/update_sus_kstat`), утечка `mnt_id` через
+  `/proc/self/fdinfo` и UID-разрыв скрытых приложений. Ничего не меняет — только собирает реальные
+  значения с устройства, чтобы правка метаданных делалась по данным, а не вслепую.
+
 ### Changed
 - **Liquid-glass WebUI.** Reworked the dark/light/glass palettes to neutral AMOLED surfaces, with the
   emerald kept for accents only, and gave the glass theme a proper translucent liquid-glass treatment
