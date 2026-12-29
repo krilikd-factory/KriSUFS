@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# KRILIKD VFS-probe — read-only сбор улик по VFS/метаданным (Tier 4-5).
+# KRILIKD VFS-probe — read-only сбор улик по VFS/метаданным.
 #
 # НИЧЕГО НЕ МЕНЯЕТ. Только читает: stat(), mountinfo, /proc/self/fdinfo, ps, pm.
 # Нужна, чтобы по РЕАЛЬНЫМ значениям с устройства решить, какие утечки реальны
@@ -67,18 +67,19 @@ devmm() {
   echo "$(( $1 / 256 )):$(( $1 % 256 ))"
 }
 
-# "fstype src" из mountinfo по major:minor (поле 3). Часть после " - ".
+# "fstype src mountpoint" из mountinfo по major:minor (поле 3; fstype и src — после " - ").
 fs_for_mm() {
-  [ "$1" = "?" ] && { echo "? ?"; return; }
-  awk -v k="$1" '$3==k{ n=split($0,a," - "); m=split(a[2],b," "); print b[1], b[2]; exit }' "$MI" 2>/dev/null
+  [ "$1" = "?" ] && { echo "? ? ?"; return; }
+  awk -v k="$1" '$3==k{ n=split($0,a," - "); m=split(a[2],b," "); print b[1], b[2], $5; exit }' "$MI" 2>/dev/null
 }
 
 # mnt_id файла через fdinfo read-only fd, или "-" если не открыть.
+# fdinfo читает тот же shell, что открыл fd: mksh (/system/bin/sh) ставит close-on-exec на fd > 2,
+# открытые через exec, поэтому внешний awk их не наследует (раньше здесь всегда выходило "?").
 mnt_id_of() {
-  exec 9<"$1" 2>/dev/null || { echo "-"; return; }
-  _id=$(awk '/^mnt_id:/{print $2; exit}' /proc/self/fdinfo/9 2>/dev/null)
-  exec 9<&- 2>/dev/null
-  echo "${_id:-?}"
+  sh -c 'exec 9<"$1" || exit 1
+    while read -r k v; do [ "$k" = mnt_id: ] && { echo "$v"; exit 0; }; done < /proc/$$/fdinfo/9
+    echo "?"' _ "$1" 2>/dev/null || echo "-"
 }
 
 # есть ли mnt_id среди видимых mountinfo (поле 1)?
@@ -106,15 +107,40 @@ asb_kstat_state() {
   esac
 }
 
-# st_dev первого нетронутого соседа файла в его каталоге (или "?").
+# Все файлы, которые подкладывают включённые модули: "живой путь<TAB>id модуля".
+# Отключённые и удаляемые модули не смонтированы, их файлы на месте — стоковые.
+MODIDX=$(mktemp 2>/dev/null) || MODIDX=/data/local/tmp/.kl_mod.$$
+MODLIVE=$(mktemp 2>/dev/null) || MODLIVE=/data/local/tmp/.kl_live.$$
+FIND=$(mktemp 2>/dev/null) || FIND=/data/local/tmp/.kl_find.$$
+trap 'rm -f "$MODIDX" "$MODLIVE" "$FIND"' EXIT
+for _md in /data/adb/modules/*/; do
+  [ -d "$_md" ] || continue
+  [ -f "${_md}disable" ] || [ -f "${_md}remove" ] && continue
+  _mid=${_md%/}; _mid=${_mid##*/}
+  for _sr in system system_ext product vendor odm; do
+    [ -d "$_md$_sr" ] || continue
+    find "$_md$_sr" -type f 2>/dev/null | while IFS= read -r _f; do
+      printf '/%s%s\t%s\n' "$_sr" "${_f#"$_md$_sr"}" "$_mid"
+    done
+  done
+done > "$MODIDX"
+cut -f1 "$MODIDX" > "$MODLIVE"
+
+# st_dev первого соседа в каталоге, которого не подкладывает ни один модуль (или "?").
+# Сосед-файл модуля сам лежит на overlay/bind и эталоном быть не может. Кеш по каталогу.
+_SIBC_D=""; _SIBC_V=""
 sib_dev() {
   _d=$(dirname "$1")
+  [ "$_d" = "$_SIBC_D" ] && { echo "$_SIBC_V"; return; }
+  _v="?"
   for _s in "$_d"/*; do
     [ -f "$_s" ] || continue
     [ "$_s" = "$1" ] && continue
-    stdev_dec "$_s"; return
+    grep -qxF "$_s" "$MODLIVE" 2>/dev/null && continue
+    _v=$(stdev_dec "$_s"); break
   done
-  echo "?"
+  _SIBC_D=$_d; _SIBC_V=${_v:-?}
+  echo "$_SIBC_V"
 }
 
 sep() { echo "------------------------------------------------------------"; }
@@ -128,49 +154,67 @@ sep
 # =============================================================================
 # A + B + C: системные файлы, модифицированные модулями (KernelSU overlay/mount)
 # =============================================================================
-echo "[A/B/C] Модифицированные системные файлы (из /data/adb/modules/*/system*):"
-echo "  '!' = кандидат (ROOT-вид, сырой). Вердикт — по строке ниже:"
-echo "  uid2000-st_dev = соседу ИЛИ ASB-kstat=applied -> детектор НЕ видит, это ок."
-echo "  uid2000-st_dev = root-у (и != соседу) + kstat не applied -> реальная утечка."
+echo "[A/B/C] Файлы включённых модулей в системных разделах (/data/adb/modules/*/system*):"
+echo "  Одинаковые находки одного модуля в одном каталоге свёрнуты в одну строку."
+echo "  Эталон — сосед в каталоге, которого не подкладывает ни один модуль."
+echo "  uid 2000 — это shell, а не приложение: kstat-спуф и размонтирование KernelSU для"
+echo "  приложений на него могут не действовать, поэтому 'uid2000 = root' — не приговор."
 echo "  su-as-uid доступно: ${SU_UID:-НЕТ (uid2000 будет 'н/д')}"
 sep
 
-for moddir in /data/adb/modules/*/; do
-  [ -d "$moddir" ] || continue
-  for sysroot in system system_ext product vendor odm; do
-    base="$moddir$sysroot"
-    [ -d "$base" ] || continue
-    find "$base" -type f 2>/dev/null | while IFS= read -r modf; do
-      rel=${modf#"$base"}
-      live="/$sysroot$rel"
-      [ -e "$live" ] || continue
-      dev=$(stdev_dec "$live"); mm=$(devmm "$dev")
-      fsl=$(fs_for_mm "$mm"); fs=${fsl%% *}; src=${fsl#* }; fs=${fs:-?}; src=${src:-?}
-      sdev=$(sib_dev "$live")
-      mid=$(mnt_id_of "$live"); vis="?"
-      if [ "$mid" != "-" ] && [ "$mid" != "?" ]; then
-        if mnt_id_visible "$mid"; then vis="да"; else vis="НЕТ"; fi
-      fi
-      v=""
-      case "$fs" in overlay|tmpfs) v="A:backend=$fs" ;; esac
-      if [ "$sdev" != "?" ] && [ -n "$dev" ] && [ "$dev" != "$sdev" ]; then
-        v="$v B:st_dev!=сосед($dev vs $sdev)"
-      fi
-      [ "$vis" = "НЕТ" ] && v="$v C:mnt_id-утечка"
-      if [ -n "$v" ]; then
-        echo "  ! $live"
-        echo "      backend=$fs($src $mm) st_dev=$dev mnt_id=$mid(видим:$vis) <=$v"
-        echo "      ASB-kstat=$(asb_kstat_state "$live")  uid2000-st_dev=$(dev_as_uid 2000 "$live")  (root=$dev сырой)"
-      fi
-    done
-  done
-done
+while IFS="$(printf '\t')" read -r live mod; do
+  [ -e "$live" ] || continue
+  dev=$(stdev_dec "$live"); mm=$(devmm "$dev")
+  fsl=$(fs_for_mm "$mm"); set -- $fsl; fs=${1:-?}; src=${2:-?}; mp=${3:-?}
+  sdev=$(sib_dev "$live")
+  mid=$(mnt_id_of "$live"); vis="?"
+  if [ "$mid" != "-" ] && [ "$mid" != "?" ]; then
+    if mnt_id_visible "$mid"; then vis="да"; else vis="НЕТ"; fi
+  fi
+  fl=""
+  case "$fs" in overlay|tmpfs) fl="A" ;; esac
+  [ "$sdev" != "?" ] && [ -n "$dev" ] && [ "$dev" != "$sdev" ] && fl="$fl B"
+  [ "$vis" = "НЕТ" ] && fl="$fl C"
+  [ -n "$fl" ] || continue
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+    "$mod" "$(dirname "$live")" "$fs" "$src $mm" "$mp" "$dev" "$sdev" "$fl" \
+    "$(asb_kstat_state "$live")" "$(dev_as_uid 2000 "$live")" "$mid($vis)" "$(basename "$live")"
+done < "$MODIDX" > "$FIND"
+
+if [ ! -s "$FIND" ]; then
+  echo "  чисто: файлы модулей не выдают себя ни backend-ом, ни st_dev, ни mnt_id."
+else
+  awk -F '\t' '
+    { k=$1 FS $2 FS $3 FS $4 FS $5 FS $6 FS $7 FS $8 FS $9 FS $10
+      if (!(k in n)) { ord[++nk]=k; first[k]=$11 }
+      n[k]++; if (n[k] <= 3) ex[k]=ex[k] (n[k]>1 ? ", " : "") $12 }
+    END {
+      for (i=1; i<=nk; i++) {
+        k=ord[i]; split(k, f, FS)
+        mod=f[1]; dir=f[2]; fs=f[3]; srcmm=f[4]; mp=f[5]; dev=f[6]; sdev=f[7]; fl=f[8]; ks=f[9]; u=f[10]
+        why=""
+        if (fl ~ /A/) why=why " A:backend=" fs
+        if (fl ~ /B/) why=why " B:st_dev " dev "≠соседу " sdev
+        if (fl ~ /C/) why=why " C:mnt_id-утечка"
+        if (ks=="applied")              v="ASB kstat применён: для приложений выровнено, не чинить"
+        else if (u!="" && u==sdev)      v="скрыто: uid 2000 видит st_dev как у соседа"
+        else if (u=="н/д" || u=="")     v="uid 2000 недоступен: вердикт по строкам выше"
+        else if (fl ~ /A/)              v="видно приложениям, для которых модули не размонтированы"
+        else                            v="видно: st_dev не совпадает с чистым соседом"
+        printf "  ! [%s] %s/ — файлов: %d,%s\n", mod, dir, n[k], why
+        printf "      backend=%s(%s) mount=%s mnt_id=%s ASB-kstat=%s uid2000-st_dev=%s\n", fs, srcmm, mp, first[k], ks, u
+        printf "      %s%s\n", ex[k], (n[k] > 3 ? sprintf(" … (+%d)", n[k]-3) : "")
+        printf "      -> %s\n", v
+      }
+    }' "$FIND"
+fi
 echo
-echo "  'A:backend=overlay/tmpfs' — файл виден не на erofs/разделе, а на оверлее."
-echo "  'B:st_dev!=сосед'         — устройство не выровнено (bind/overlay светит)."
-echo "  'C:mnt_id-утечка'         — скрытый mount утекает через fdinfo (susfs-фикс)."
-echo "  ВАЖНО: root видит МИМО susfs-спуфа. Решает строка 'uid2000-st_dev':"
-echo "  = соседу (или ASB-kstat=applied) -> детектор НЕ видит, НЕ чинить."
+echo "  'A:backend=overlay/tmpfs' — файл виден не на erofs/разделе, а на оверлее модуля."
+echo "  'B:st_dev≠соседу'         — устройство не выровнено с чистым соседом (bind/overlay)."
+echo "  'C:mnt_id-утечка'         — mount файла есть в fdinfo, но его нет в mountinfo."
+echo "  Рычаг для A (overlay модуля): размонтирование модулей для приложений-детекторов"
+echo "  (профиль приложения в KernelSU) или sus_mount, если CLI susfs его умеет."
+echo "  Глобальное размонтирование выключит модуль и в лаунчере/SystemUI — по умолчанию не трогаем."
 sep
 
 # =============================================================================
@@ -200,7 +244,7 @@ echo "  (нет файла — цель на этом устройстве от�
 sep
 
 # =============================================================================
-# D: UID-разрыв скрытых приложений (Tier 5)
+# D: UID-разрыв скрытых приложений
 # =============================================================================
 echo "[D] UID-разрыв: UID приложения крутится, а pm пакета под ним не видит:"
 sep

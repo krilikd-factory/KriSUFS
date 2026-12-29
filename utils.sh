@@ -14,10 +14,20 @@ ksufs_log() {
 }
 
 # --- susfs path/mount/map wrappers ------------------------------------------
-sus_path()      { "${SUSFS}" add_sus_path "$1" 2>/dev/null && ksufs_log "[sus_path] $1"; }
-sus_path_loop() { "${SUSFS}" add_sus_path_loop "$1" 2>/dev/null && ksufs_log "[sus_path_loop] $1"; }
-sus_mount()     { "${SUSFS}" add_sus_mount "$1" 2>/dev/null && ksufs_log "[sus_mount] $1"; }
-sus_map()       { "${SUSFS}" add_sus_map "$1" 2>/dev/null && ksufs_log "[sus_map] $1"; }
+# A refusal is logged too ("[tag !] path rc=N"), so a missing entry in logs.txt tells apart a file
+# that was not there from one the kernel would not take.
+_susfs_do() {   # <tag> <verb> <args...>
+	_sd_tag=$1; shift
+	if "${SUSFS}" "$@" 2>/dev/null; then
+		shift; ksufs_log "[${_sd_tag}] $*"
+	else
+		_sd_rc=$?; shift; ksufs_log "[${_sd_tag} !] $* rc=${_sd_rc}"; return "${_sd_rc}"
+	fi
+}
+sus_path()      { _susfs_do sus_path add_sus_path "$1"; }
+sus_path_loop() { _susfs_do sus_path_loop add_sus_path_loop "$1"; }
+sus_mount()     { _susfs_do sus_mount add_sus_mount "$1"; }
+sus_map()       { _susfs_do sus_map add_sus_map "$1"; }
 set_uname()     { "${SUSFS}" set_uname "$1" "$2" 2>/dev/null && ksufs_log "[uname] $1 | $2"; }
 kernel_umount() {
 	"${KSUD}" kernel umount add -f 2 "$1" 2>/dev/null && ksufs_log "[kumount] $1"

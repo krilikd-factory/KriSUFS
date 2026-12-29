@@ -54,7 +54,7 @@ A **minimal, clean** SUSFS control module. The same job as larger SUSFS managers
 | Area | Covered |
 |------|---------|
 | Mounts | kernel umount of module mounts · hide sus mounts from non‑root procs · `add_sus_mount` line‑suppression of the stack's own binds (capability‑aware) |
-| Paths | sus‑path / sus‑path‑loop hiding · `/data/adb` · `/data/local/tmp` · non‑standard `/sdcard/Android` · adb socket |
+| Paths | sus‑path / sus‑path‑loop hiding · `/data/adb` · `/data/local/tmp` (at boot, then new entries via inotify) · non‑standard `/sdcard/Android` · adb socket |
 | Maps | auto `sus_map` for the stack's zygisk `.so` so `/proc/self/maps` scanners don't see them · optional `sus_map` of genuine framework‑RRO idmaps (`cfg_hide_overlay_idmap`, on) so Native Detector's "Found Injection" clears · optional `sus_map` of the stack's own dex/oat/vdex/art payloads (`cfg_hide_dex_maps`, off; defensive, needs `add_sus_map`) |
 | Kernel | `su_compat` · `selinux_hide` · AVC‑log spoof (native `avc_spoof` + susfs fallback) · uname spoof (KMI‑consistent, cached) |
 | Boot parameters | `/proc/bootconfig` (GKI) or `/proc/cmdline` served without the unlock tells: `verifiedbootstate` → green, `vbmeta.device_state` → locked, `warranty_bit`, `flash.locked`, `verifiedbooterror` dropped. Every other byte stays; nothing is set on a locked phone (`cfg_spoof_cmdline`) |
@@ -99,7 +99,7 @@ A report from another phone is welcome in [Issues](https://github.com/krilikd-fa
 
 ## 🎛️ WebUI
 
-The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), 15 languages, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only Tier‑4 VFS probe on‑device and lets you copy the report or save it to `Download`. You never *need* it — defaults are set to work on install.
+The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), 15 languages, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only VFS probe on‑device and lets you copy the report or save it to `Download`. You never *need* it — defaults are set to work on install.
 
 ## 🚀 Install
 

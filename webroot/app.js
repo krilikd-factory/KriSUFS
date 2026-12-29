@@ -444,7 +444,7 @@
     });
   }
 
-  // ---- Diagnostics (Tier-4 VFS probe) -------------------------------------
+  // ---- Diagnostics (read-only VFS probe) ----------------------------------
   // Runs the read-only probe shipped inside the module and shows its output.
   // The probe needs root; the manager's WebUI exec bridge runs as root.
   function vfsRun() {

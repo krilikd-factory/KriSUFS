@@ -55,10 +55,14 @@ fi
 [ "${cfg_hide_data_adb}" = "1" ] && sus_path_loop "/data/adb"
 
 # ---- hide /data/local/tmp entries ------------------------------------------
+# The boot pass hides what is there now; an inotify watch hides what appears later (reports, imports
+# and logs other modules write while the phone runs), so nothing waits for the next reboot.
 if [ "${cfg_hide_tmp}" = "1" ]; then
+	: >"${PERSIST}/.tmp_hidden"
 	for i in /data/local/tmp/*; do
-		[ -e "${i}" ] && sus_path_loop "${i}"
+		[ -e "${i}" ] && sus_path_loop "${i}" && echo "${i##*/}" >>"${PERSIST}/.tmp_hidden"
 	done
+	inotifyd "${MODDIR}/hide_new_tmp.sh" /data/local/tmp:nm 2>/dev/null &
 fi
 
 # ---- loop devices of the modules image, custom ROM leftovers ------------------

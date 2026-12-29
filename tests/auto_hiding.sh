@@ -90,4 +90,20 @@ mkdir -p "$T/r/system/addon.d"; : >"$T/r/system/etc/init/init.lineage.rc"
 run hide_rom_traces
 [ "$(sort "$SUSFS_LOG" | tr '\n' ' ')" = "add_sus_path /system/addon.d add_sus_path /system/etc/init/init.lineage.rc " ] || fail "rom traces: $(cat "$SUSFS_LOG")"
 
-echo "PASS auto hiding: boot parameters cleaned of unlock tells only and only while KRINTEGRITY forges the boot state too, module loops and ROM leftovers hidden, stock left alone"
+# ---- /data/local/tmp entries created after boot (inotifyd handler)
+mkdir -p "$T/adb/krisusfs" "$T/tmp"
+sed -e "s#/data/adb/ksu/bin/susfs#$T/susfs#" -e "s#/data/adb/krisusfs#$T/adb/krisusfs#" "$ROOT/hide_new_tmp.sh" >"$T/hnt.sh"
+newtmp() { : >"$SUSFS_LOG"; sh "$T/hnt.sh" n "$T/tmp" "$1"; }
+: >"$T/tmp/report.txt"; : >"$T/tmp/.scratch"
+newtmp report.txt
+grep -qx "add_sus_path_loop $T/tmp/report.txt" "$SUSFS_LOG" || fail "a new /data/local/tmp entry was not hidden"
+newtmp report.txt
+[ -s "$SUSFS_LOG" ] && fail "the same name was added to the kernel twice"
+newtmp .scratch
+[ -s "$SUSFS_LOG" ] && fail "a dot-name scratch file was hidden"
+newtmp gone.zip
+[ -s "$SUSFS_LOG" ] && fail "an entry that is already gone was hidden"
+newtmp ''
+[ -s "$SUSFS_LOG" ] && fail "an event without a name did something"
+
+echo "PASS auto hiding: boot parameters cleaned of unlock tells only and only while KRINTEGRITY forges the boot state too, module loops, ROM leftovers and late /data/local/tmp entries hidden, stock left alone"

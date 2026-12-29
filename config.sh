@@ -25,7 +25,8 @@ cfg_spoof_uname=1           # susfs: spoof uname() release/version, KMI-matched 
 cfg_hide_data_adb=1         # susfs: hide /data/adb (the #1 app-visible root tell)
 cfg_hide_ksu_dirs=1         # remove manager app dirs + ..5.u.S from /sdcard
 cfg_hide_adb_socket=1       # hide /dev/socket/adbd
-cfg_hide_tmp=1              # hide entries under /data/local/tmp
+cfg_hide_tmp=1              # hide entries under /data/local/tmp: at boot, then new ones
+                            #   as they appear (inotify; dot-name scratch files skipped)
 cfg_hide_sdcard=1           # hide non-standard /sdcard/Android entries
 cfg_hide_recovery=1         # hide custom-recovery folders on /sdcard (TWRP, OrangeFox, PBRP);
                             #   hidden with sus_path_loop, never deleted
