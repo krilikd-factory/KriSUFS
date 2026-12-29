@@ -38,6 +38,15 @@ else
 	[ "${cfg_spoof_patch_vendor}" = "1" ] && spoof_patch_vendor
 fi
 
+# Package visibility is not a SUSFS path problem. KRINTEGRITY remains the sole
+# HMA-OSS writer; KriSUSFS only hands it Duck and asks for a refresh once when
+# the target was actually added. Root-manager, native-root, LSPosed and
+# dangerous-app entries are covered by the owner's root_apps/xposed/sus_apps
+# presets, never by ENOENT-ing their APKs for the whole device.
+if stack_hma_target_handoff; then
+	sh "${KRINTEGRITY_HMA_FEATURE}" >/dev/null 2>&1 &
+fi
+
 # ---- hide /data/adb — the single most reliable app-visible root tell --------
 # /data is o+x, so any uid>=10000 app can stat /data/adb; on a stock device that
 # path does not exist. add_sus_path_loop ENOENTs it for umounted app procs and

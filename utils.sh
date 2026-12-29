@@ -46,6 +46,41 @@ stack_props_owned() {
 	return 1
 }
 
+# PackageManager visibility belongs to KRINTEGRITY's HMA-OSS integration, not to
+# SUSFS path hiding. Hand off only the detector package and let the existing
+# owner generate root_apps/xposed/sus_apps presets. Return success only when the
+# owner file changed, so the caller triggers at most one refresh per handoff.
+stack_hma_target_handoff() {
+	for _sh_mod in krintegrity specter; do
+		_sh_root="${MODULES_DIR}/${_sh_mod}"
+		[ -d "${_sh_root}" ] && [ ! -f "${_sh_root}/disable" ] && [ ! -f "${_sh_root}/remove" ] || continue
+		_sh_data="/data/adb/${_sh_mod}"
+		_sh_features="${_sh_root}/features/hma.sh"
+		[ -d "${_sh_data}" ] && [ -f "${_sh_features}" ] || return 1
+		_sh_targets="${_sh_data}/hma_targets.txt"
+		_sh_pkg="com.eltavine.duckdetector"
+		grep -Fxq "${_sh_pkg}" "${_sh_targets}" 2>/dev/null && return 1
+		_sh_tmp="${_sh_targets}.krisusfs.$$"
+		if [ -f "${_sh_targets}" ]; then
+			cp "${_sh_targets}" "${_sh_tmp}" 2>/dev/null || return 1
+		else
+			: > "${_sh_tmp}" || return 1
+		fi
+		printf '%s\n' "${_sh_pkg}" >> "${_sh_tmp}" || { rm -f "${_sh_tmp}"; return 1; }
+		if cat "${_sh_tmp}" > "${_sh_targets}" 2>/dev/null; then
+			rm -f "${_sh_tmp}"
+			chmod 0600 "${_sh_targets}" 2>/dev/null
+			KRINTEGRITY_HMA_FEATURE="${_sh_features}"
+			export KRINTEGRITY_HMA_FEATURE
+			ksufs_log "HMA handoff: ${_sh_pkg} added to ${_sh_mod} detector targets"
+			return 0
+		fi
+		rm -f "${_sh_tmp}"
+		return 1
+	done
+	return 1
+}
+
 # Which enabled module declares a KernelSU feature as its own (managedFeatures in its
 # module.prop)? Prints the module id, fails when nobody does.
 feature_owner() {   # <feature>
