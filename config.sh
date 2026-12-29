@@ -27,6 +27,14 @@ cfg_hide_ksu_dirs=1         # remove manager app dirs + ..5.u.S from /sdcard
 cfg_hide_adb_socket=1       # hide /dev/socket/adbd
 cfg_hide_tmp=1              # hide entries under /data/local/tmp
 cfg_hide_sdcard=1           # hide non-standard /sdcard/Android entries
+cfg_hide_recovery=1         # hide custom-recovery folders on /sdcard (TWRP, OrangeFox, PBRP);
+                            #   hidden with sus_path_loop, never deleted
+cfg_hide_rom_traces=1       # hide custom-ROM leftovers apps can stat: /system/addon.d and
+                            #   lineage/crdroid init scripts (init reads them as root, so
+                            #   nothing breaks); a no-op on a stock ROM
+cfg_hide_module_loops=1     # hide /proc/fs/{ext4,jbd2,f2fs}/loopN of loop devices backed
+                            #   by a file under /data/adb (the modules image); APEX loops
+                            #   are stock and stay visible
 
 # ---- module & map hiding (on by default; capability-aware) ------------------
 cfg_hide_zygisk_maps=1      # susfs: sus_map the stack's zygisk .so (KriZygisk et al.)
@@ -64,6 +72,12 @@ cfg_hide_dex_maps=0         # cosmetic: sus_map the stack's own dex/odex/oat/vde
 cfg_spoof_props=1           # verified boot + ro.debuggable/secure/tags/keys...
 cfg_spoof_patch_os=1        # ro.build.version.security_patch -> current
 cfg_spoof_patch_vendor=1    # ro.vendor.build.security_patch -> current
+cfg_spoof_cmdline=1         # susfs: /proc/bootconfig (GKI) or /proc/cmdline with the unlock
+                            #   tells cleaned (verifiedbootstate orange/yellow -> green,
+                            #   vbmeta.device_state unlocked -> locked, warranty_bit,
+                            #   flash.locked, verifiedbooterror lines dropped). Nothing else
+                            #   in the file changes; skipped when there is nothing to clean.
+                            #   Not a property, so it is ours even next to KRINTEGRITY.
 
 # ---- quality of life (on by default) ---------------------------------------
 cfg_shrink_log=1            # shrink logcat ring buffer to 256K (small enough to

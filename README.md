@@ -1,6 +1,6 @@
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/🇬🇧%20English-16a34a?style=flat-square" alt="English"></a>
-  <a href="https://github.com/krilikd-factory/KriSUSFS"><img src="https://img.shields.io/badge/🇷🇺%20Русский%20·%20скоро-1f2937?style=flat-square" alt="Русский (soon)"></a>
+  <a href="README.ru.md"><img src="https://img.shields.io/badge/🇷🇺%20Русский-1f2937?style=flat-square" alt="Русский"></a>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/BASE-SUSFS_·_KernelSU-16a34a?style=for-the-badge" alt="Built on SUSFS + KernelSU">
   <img src="https://img.shields.io/badge/POSTURE-UMOUNT_OFF_·_SURGICAL-0f766e?style=for-the-badge" alt="Lightest hiding posture">
-  <img src="https://img.shields.io/badge/WEBUI-RU_%2F_EN_·_AMOLED_%2F_GLASS-f59e0b?style=for-the-badge" alt="WebUI">
+  <img src="https://img.shields.io/badge/WEBUI-15_LANGUAGES_·_AMOLED_%2F_GLASS-f59e0b?style=for-the-badge" alt="WebUI">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0-334155?style=for-the-badge" alt="GPL-3.0">
 </p>
 
@@ -57,10 +57,35 @@ A **minimal, clean** SUSFS control module. The same job as larger SUSFS managers
 | Paths | sus‑path / sus‑path‑loop hiding · `/data/adb` · `/data/local/tmp` · non‑standard `/sdcard/Android` · adb socket |
 | Maps | auto `sus_map` for the stack's zygisk `.so` so `/proc/self/maps` scanners don't see them · optional `sus_map` of genuine framework‑RRO idmaps (`cfg_hide_overlay_idmap`, on) so Native Detector's "Found Injection" clears · optional `sus_map` of the stack's own dex/oat/vdex/art payloads (`cfg_hide_dex_maps`, off; defensive, needs `add_sus_map`) |
 | Kernel | `su_compat` · `selinux_hide` · AVC‑log spoof (native `avc_spoof` + susfs fallback) · uname spoof (KMI‑consistent, cached) |
+| Boot parameters | `/proc/bootconfig` (GKI) or `/proc/cmdline` served without the unlock tells: `verifiedbootstate` → green, `vbmeta.device_state` → locked, `warranty_bit`, `flash.locked`, `verifiedbooterror` dropped. Every other byte stays; nothing is set on a locked phone (`cfg_spoof_cmdline`) |
+| Leftovers | custom‑recovery folders on `/sdcard` (TWRP, OrangeFox, PBRP: hidden, never deleted) · `/system/addon.d` and lineage/crdroid init scripts · `/proc/fs/{ext4,jbd2,f2fs}/loopN` of the modules image (APEX loops stay) |
 | Hygiene | remove `..5.u.S` + KSU‑manager dirs from `/sdcard` (kept clean via inotify) |
 | Properties | verified‑boot / security‑patch spoof — *delegated to KRINTEGRITY when present* |
 
 Custom `add_sus_path` / `add_sus_map` / `kernel umount` lists live in `/data/adb/krisusfs` and are editable from the WebUI.
+
+## 🔁 Install and forget
+
+Everything above is on from the first boot and needs no list, no button and no reboot after an update of another module:
+
+- **Found, not configured.** Zygisk libraries, module mounts and loops, recovery and ROM leftovers are found on the device each boot; what is not there costs nothing.
+- **Kept clean by events.** Once `/sdcard` is mounted it is watched with inotify, so the marker and manager folders go the moment they appear. The only wait is a check every 2 s for `/sdcard` until the first unlock, and it runs after `/data/adb` and the rest are already hidden.
+- **Stable identity.** The spoofed `uname` matches the kernel's KMI and is cached, so it does not change from boot to boot.
+- **Never fights the stack.** Properties go to KRINTEGRITY, the kernel umount switch to the module that declares it, the phantom‑process limit to AutoSystemBoost.
+- **Nothing destructive.** User data on `/sdcard` (recovery backups, app folders) is hidden, not deleted; only the SUSFS self‑test marker and KernelSU‑manager folders are removed. The bundled SUSFS CLI is never replaced by a download.
+
+### Compared with other SUSFS modules
+
+Read from their sources on 2026‑12‑29: [susfs4ksu‑module](https://github.com/sidex15/susfs4ksu-module) v1.5.2‑R28 and [BRENE](https://github.com/rrr333nnn333/BRENE) v0.0.79. Both are capable projects; the table shows only where the defaults differ.
+
+| | KriSUSFS | susfs4ksu‑module | BRENE |
+|:--|:--|:--|:--|
+| Hiding on out of the box | yes, all of the above | mostly opt‑in (cmdline, uname, ROM, loops off) | yes |
+| bootconfig / cmdline cleaning | on, only the unlock tells | off | off |
+| `uname` across reboots | stable, KMI‑matched | manual strings | new random part every boot |
+| Waits during boot | one `/sdcard` check every 2 s, then inotify | several `sleep` waits per stage, a fixed `sleep 15` | `/sdcard` check, then inotify |
+| Leaves properties to the attestation module | yes (KRINTEGRITY) | no, always rewrites | no, always rewrites |
+| SUSFS CLI | bundled, never downgraded | downloaded at install when online | bundled |
 
 ## 📋 Checked on
 
@@ -74,7 +99,7 @@ A report from another phone is welcome in [Issues](https://github.com/krilikd-fa
 
 ## 🎛️ WebUI
 
-The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), RU + EN, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only Tier‑4 VFS probe on‑device and lets you copy the report or save it to `Download`. You never *need* it — defaults are set to work on install.
+The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), 15 languages, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only Tier‑4 VFS probe on‑device and lets you copy the report or save it to `Download`. You never *need* it — defaults are set to work on install.
 
 ## 🚀 Install
 

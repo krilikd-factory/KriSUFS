@@ -61,6 +61,10 @@ if [ "${cfg_hide_tmp}" = "1" ]; then
 	done
 fi
 
+# ---- loop devices of the modules image, custom ROM leftovers ------------------
+[ "${cfg_hide_module_loops}" = "1" ] && hide_module_loops
+[ "${cfg_hide_rom_traces}" = "1" ] && hide_rom_traces
+
 # ---- user custom lists ------------------------------------------------------
 _load "${PERSIST}/custom_sus_path.txt"      sus_path
 _load "${PERSIST}/custom_sus_path_loop.txt" sus_path_loop
@@ -144,6 +148,14 @@ fi
 # tools to custom_sus_path.txt (WebUI -> "Свои пути").
 if [ "${cfg_hide_sdcard}" = "1" ]; then
 	for name in MT2; do
+		[ -e "${SD}/${name}" ] && sus_path_loop "${SD}/${name}"
+	done
+fi
+
+# ---- custom-recovery folders in the /sdcard ROOT ----------------------------
+# A recovery leaves its backups and logs here; they are hidden, never deleted (they are the user's).
+if [ "${cfg_hide_recovery}" = "1" ]; then
+	for name in TWRP Fox OrangeFox PBRP; do
 		[ -e "${SD}/${name}" ] && sus_path_loop "${SD}/${name}"
 	done
 fi

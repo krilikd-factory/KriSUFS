@@ -1,5 +1,29 @@
 # KriSUSFS — Changelog
 
+## v0.1.19
+
+### Added
+- **Параметры загрузки без признаков разблокировки** (`cfg_spoof_cmdline`, вкл.). Приложения
+  читают `/proc/bootconfig` (GKI) и `/proc/cmdline` напрямую, без свойств. KriSUSFS отдаёт через
+  SUSFS `set_cmdline_or_bootconfig` копию, где изменены только `verifiedbootstate`
+  (orange/yellow/red → green), `vbmeta.device_state` (unlocked → locked), `warranty_bit`,
+  `flash.locked`, а строки `verifiedbooterror`/`verifyerrorpart` убраны. Остальные байты не
+  меняются. Если признаков нет (заблокированный загрузчик), ничего не ставится. Делается в
+  post-fs-data, до старта zygote. Это не свойство, поэтому работает и рядом с KRINTEGRITY.
+- **Скрытие следов рекавери** (`cfg_hide_recovery`, вкл.): папки TWRP, Fox, OrangeFox, PBRP в
+  корне `/sdcard` скрываются `sus_path_loop` и не удаляются, это данные пользователя.
+- **Скрытие следов кастомной ROM** (`cfg_hide_rom_traces`, вкл.): `/system/addon.d` и
+  init-скрипты lineage/crdroid в `/system` и `/system_ext`. init и рекавери читают их как root,
+  а от root SUSFS не скрывает, поэтому ничего не ломается. На стоковой прошивке их нет, и шаг
+  ничего не делает.
+- **Скрытие loop-устройств образа модулей** (`cfg_hide_module_loops`, вкл.):
+  `/proc/fs/{ext4,jbd2,f2fs}/loopN` только для loop, чей файл лежит в `/data/adb`. Loop APEX —
+  стоковые и остаются видимыми.
+- Новые переключатели в WebUI на 15 языках; тест `tests/auto_hiding.sh` проверяет все три
+  функции на поддельном дереве `/proc` и `/sys` (dash, bash, mksh).
+- **README на русском** (`README.ru.md`) и раздел «Поставил и забыл» со сравнением с
+  susfs4ksu-module и BRENE по их исходникам.
+
 ## v0.1.18
 
 ### Added (experimental)

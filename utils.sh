@@ -222,6 +222,62 @@ hide_module_mounts() {
 	fi
 }
 
+# --- boot parameters ------------------------------------------------------------
+# An unlocked bootloader shows in the kernel's own parameters, which apps read straight from
+# /proc/bootconfig (GKI: androidboot.* live there) or /proc/cmdline (older kernels), no property
+# involved. SUSFS can serve a file in their place (set_cmdline_or_bootconfig). The copy changes
+# only the unlock tells, every other parameter stays byte for byte, and when the real file holds
+# no tell (a locked bootloader) nothing is set at all.
+spoof_cmdline() {
+	susfs_supports set_cmdline_or_bootconfig || { ksufs_log "cmdline: susfs CLI has no set_cmdline_or_bootconfig -> skipped"; return 0; }
+	_src="${KRISUSFS_ROOT:-}/proc/cmdline"   # KRISUSFS_ROOT: a test tree, empty on the phone
+	grep -q 'androidboot\.' "${KRISUSFS_ROOT:-}/proc/bootconfig" 2>/dev/null && _src="${KRISUSFS_ROOT:-}/proc/bootconfig"
+	_fake="${PERSIST}/fake_files/${_src##*/}"
+	mkdir -p "${PERSIST}/fake_files"
+	sed -E -e 's/(androidboot\.verifiedbootstate *= *"?)(orange|yellow|red)/\1green/g' \
+		-e 's/(androidboot\.vbmeta\.device_state *= *"?)unlocked/\1locked/g' \
+		-e 's/(androidboot\.warranty_bit *= *"?)1/\10/g' \
+		-e 's/(androidboot\.flash\.locked *= *"?)0/\11/g' \
+		-e '/^androidboot\.(verifiedbooterror|verifyerrorpart) *=/d' \
+		-e 's/ ?androidboot\.(verifiedbooterror|verifyerrorpart)=[^ ]*//g' \
+		"${_src}" >"${_fake}.new" 2>/dev/null || { rm -f "${_fake}.new"; return 0; }
+	if [ ! -s "${_fake}.new" ] || cmp -s "${_src}" "${_fake}.new"; then
+		rm -f "${_fake}.new"; ksufs_log "cmdline: ${_src} holds no unlock tell -> left as it is"; return 0
+	fi
+	mv -f "${_fake}.new" "${_fake}" && chmod 0600 "${_fake}" &&
+		"${SUSFS}" set_cmdline_or_bootconfig "${_fake}" 2>/dev/null && ksufs_log "[cmdline] ${_src} served from ${_fake}"
+}
+
+# --- loop devices of the modules image ----------------------------------------------
+# A module image mounted through a loop device leaves /proc/fs/ext4/loopN and
+# /proc/fs/jbd2/loopN-8 that any app can list. APEX images are loop devices too, and those are
+# stock, so only loops whose backing file sits under /data/adb are hidden.
+hide_module_loops() {
+	_R=${KRISUSFS_ROOT:-}
+	for _lb in "${_R}"/sys/block/loop*/loop/backing_file; do
+		[ -r "${_lb}" ] || continue
+		case "$(cat "${_lb}" 2>/dev/null)" in /data/adb/*) ;; *) continue ;; esac
+		_dev=${_lb#"${_R}"/sys/block/}; _dev=${_dev%%/*}
+		for _p in "${_R}/proc/fs/ext4/${_dev}" "${_R}/proc/fs/f2fs/${_dev}" "${_R}/proc/fs/jbd2/${_dev}"-*; do
+			[ -e "${_p}" ] && sus_path "${_p#"${_R}"}"
+		done
+	done
+	return 0
+}
+
+# --- custom ROM leftovers --------------------------------------------------------------
+# /system/addon.d exists only on custom ROMs (recovery's OTA survival hooks) and lineage/crdroid
+# ship their own init scripts. Apps can stat both; init and recovery read them as root, which
+# SUSFS never hides from, so hiding them breaks nothing. On a stock ROM none exist: a no-op.
+hide_rom_traces() {
+	_R=${KRISUSFS_ROOT:-}
+	for _rt in "${_R}"/system/addon.d "${_R}"/system/etc/init/*lineage*.rc "${_R}"/system/etc/init/*crdroid*.rc \
+		"${_R}"/system_ext/etc/init/*lineage*.rc "${_R}"/system_ext/etc/init/*crdroid*.rc; do
+		[ -e "${_rt}" ] && sus_path "${_rt#"${_R}"}"
+	done
+	return 0
+}
+
 # --- property helpers --------------------------------------------------------
 rprop_n() { resetprop -n "$1" "$2"; }
 rprop_if() {        # set only if the prop exists and differs

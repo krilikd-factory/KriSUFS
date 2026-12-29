@@ -36,6 +36,9 @@ jobs:
       - name: Settings of the former name (KriSUFS) are taken over
         run: sh tests/former_name.sh
 
+      - name: Automatic hiding (bootconfig, module loops, ROM leftovers)
+        run: sh tests/auto_hiding.sh
+
       - name: shellcheck (non-blocking)
         continue-on-error: true
         run: |

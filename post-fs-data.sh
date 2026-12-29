@@ -49,6 +49,10 @@ elif [ "${cfg_spoof_uname}" = "1" ]; then
 	set_uname "${CFG_UNAME_REL}" "${CFG_UNAME_VER}"
 fi
 
+# ---- boot parameters: /proc/bootconfig or /proc/cmdline without the unlock tells ----
+# Early, before zygote and apps can read them. Not a property: done next to KRINTEGRITY as well.
+[ "${cfg_spoof_cmdline}" = "1" ] && spoof_cmdline
+
 # ---- property + security-patch spoof (early pass) ---------------------------
 # Deferred to KRINTEGRITY when it is part of the stack (it owns attestation props).
 if stack_props_owned; then
