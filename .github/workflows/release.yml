@@ -24,6 +24,9 @@ jobs:
       # Shared family bot (org-level Actions secrets). Without the token the
       # Telegram steps are skipped and the release still publishes.
       TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      # This module's topic in the group: the number from its link t.me/KRILIKD/<number>. The setting,
+      # when there is one, wins over the number written here.
+      TG_TOPIC_SET: ${{ secrets.TELEGRAM_TOPIC_KRISUSFS || vars.TELEGRAM_TOPIC_KRISUSFS || '5608' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,12 +65,11 @@ jobs:
 
       # ---- Telegram (runs on the GitHub runner; the build sandbox cannot) ----
       - name: Announce in the group
-        if: ${{ env.TG_TOKEN != '' }}
+        if: ${{ env.TG_TOKEN != '' && env.TG_TOPIC_SET != '' }}
         env:
-          # Org-level secret used across the family; falls back to the handle.
-          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID != '' && secrets.TELEGRAM_CHAT_ID || '@KRILIKD' }}
-          # Optional dedicated forum topic for KriSUSFS; General topic if unset.
-          TG_TOPIC: ${{ secrets.TELEGRAM_TOPIC_KRISUSFS || secrets.TELEGRAM_TOPIC_KRISUFS }}
+          TG_CHAT: '@KRILIKD'
+          TG_TOPIC: ${{ env.TG_TOPIC_SET }}
+          TG_BANNER: docs/assets/banner-telegram.png
           RELEASE_URL: ${{ steps.release.outputs.url }}
         run: python3 .github/scripts/tg_send.py "KriSUSFS-${{ steps.v.outputs.tag }}.zip" "${{ steps.v.outputs.tag }}"
 
