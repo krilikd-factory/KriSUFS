@@ -98,6 +98,52 @@ hide_zygisk_maps() {
 	done
 }
 
+# Hide the stack's own dex/odex/oat/vdex/art/jar payloads from /proc/self/maps scanners.
+# A Zygisk-style module can leave a foreign .dex/.oat/.vdex/.art VMA in an app's OWN
+# /proc/self/maps; a native detector reading its own maps (checkArtDexMaps) flags such a
+# mapping as injection. sus_map keys on the file's dev+inode, so this drops the VMA for the
+# stack's on-disk payloads under ${MODULES_DIR}. HONEST SCOPE: it cannot catch dex mapped via
+# memfd/anon or loaded by an in-memory ClassLoader, nor cross-checks — those are a loader
+# (KriZygisk) concern. No confirmed app-visible dex leak from this stack was found, so this is
+# defensive hardening of unproven value and is OFF by default. add_sus_map is on the new-ABI
+# CLI; safe no-op if the CLI lacks it.
+hide_dex_maps() {
+	susfs_supports add_sus_map || { ksufs_log "dex-maps: susfs CLI has no add_sus_map -> skipped"; return 0; }
+	[ -d "${MODULES_DIR}" ] || return 0
+	find "${MODULES_DIR}" -type f \
+		\( -name '*.dex' -o -name '*.odex' -o -name '*.oat' -o -name '*.vdex' -o -name '*.art' -o -name '*.jar' \) \
+		2>/dev/null | while IFS= read -r _dexf; do
+			[ -f "${_dexf}" ] && sus_map "${_dexf}"
+		done
+}
+
+# Hide the genuine framework-RRO idmaps (and their backing overlay .apk) that a framework-targeting
+# RRO mmaps into EVERY app process. Native Detector reads its OWN /proc/self/maps and flags the mapped
+# @idmap as "Found Injection". These are genuine stock Google/vendor RROs (a false positive), so this
+# is cosmetic and OFF by default. The read surface is a maps VMA, so the lever is add_sus_map, NOT
+# sus_path (sus_path ENOENTs a lookup but cannot drop an already-mapped VMA; AGENTS.md also bars a
+# file-breaking sus_path on an OEM file). add_sus_map IS on the new-ABI CLI, so unlike the oplusex mount
+# hiding this one actually works on a KernelSU-Next kernel. Safe no-op if the CLI lacks add_sus_map.
+hide_overlay_idmaps() {
+	susfs_supports add_sus_map || { ksufs_log "overlay-idmap: susfs CLI has no add_sus_map -> skipped"; return 0; }
+	for idmap in /data/resource-cache/*FrameworkOverlay*.apk@idmap; do
+		[ -f "${idmap}" ] || continue   # glob did not expand (no match) -> skip
+		sus_map "${idmap}"
+		# hide the backing overlay apk VMA too (strip @idmap, turn @ into /), so a hidden idmap cannot
+		# be cross-referenced against a still-visible apk.
+		_apk=$(printf '%s' "${idmap##*/}" | sed -e 's/@idmap$//' -e 's/@/\//g')
+		[ -f "/${_apk}" ] && sus_map "/${_apk}"
+	done
+}
+
+# Honest log for the OnePlus oplusex "Inconsistent Mount" false positive (see hide_module_mounts).
+# Fires only when the user asked for the (off-by-default) cosmetic hide but we will not / cannot do
+# it safely, so the state is explained in the log instead of silently ignored.
+oplusex_false_positive_note() {
+	[ "${cfg_hide_oplusex_overlays}" = "1" ] || return 0
+	ksufs_log "oplusex: Native Detector 'Inconsistent Mount' on /system_ext/**/oplusex/com.oplus.* is a STOCK OnePlus false positive (it shows on non-rooted OnePlus too). No safe userspace hide on this CLI: add_sus_mount is gone (new-ABI) and try_umount would break live ColorOS overlays. Left visible on purpose, and it is harmless: it is the detector's OWN false positive (fixable only detector-side), and the kernel's mnt_id-based mount hiding does not orphan these overlays, so there is nothing to cure on-device."
+}
+
 # Hide the stack's own module/bind mounts (and, optionally, the ColorOS oplusex
 # overlays) from app-visible /proc/self/mountinfo WITHOUT unmounting them — pure
 # cosmetic line-suppression, so the mount stays live and files stay accessible.
@@ -105,19 +151,39 @@ hide_zygisk_maps() {
 # it needs susfs add_sus_mount. If the installed CLI lacks it, this is a safe
 # no-op (we never sus_path an OEM file — that breaks it and does not clear the
 # mountinfo line).
+#
+# On "Inconsistent Mount" (Native Detector): the detector reads /proc/self/mountinfo and flags any
+# child record whose parent-id (field 2) names a mount-id (field 1) that is MISSING from the app's
+# view — a hidden parent that orphaned its children. So OVER-hiding is what manufactures this detect:
+# hide a parent, its children turn "inconsistent". That is why we suppress only our OWN /adb-rooted
+# bind mounts (and, if asked, the oplusex CHILD lines themselves), never a stock parent, and never
+# with a bare "overlay" match.
 hide_module_mounts() {
 	if ! susfs_supports add_sus_mount; then
-		ksufs_log "module-mounts: susfs CLI has no add_sus_mount -> skipped (keep it surgical, nothing broken)"
+		# new-ABI susfs CLI (KernelSU-Next, SUSFS v2.x) dropped add_sus_mount — there is no verb left
+		# to line-suppress an arbitrary mount. The only mount lever is the kernel's
+		# hide_sus_mnts_for_non_su_procs (cfg_hide_sus_mounts), which hides KSU-made sus mounts, not
+		# stock ones. Safe no-op here; nothing broken.
+		ksufs_log "module-mounts: susfs CLI has no add_sus_mount (new-ABI KSU-Next) -> line-suppression skipped"
+		oplusex_false_positive_note
 		return 0
 	fi
 	# the stack's own bind mounts (root field under /adb/… e.g. ASB/KriZygisk on OEM my_* partitions).
 	# mountinfo fields 4 (root) and 5 (mount point) are at fixed positions, before the optional fields.
 	awk '$4 ~ /^\/adb\//{print $5}' /proc/self/mountinfo 2>/dev/null \
 		| sort -u | while IFS= read -r mp; do [ -n "${mp}" ] && sus_mount "${mp}"; done
-	# optional cosmetic: ColorOS oplusex overlays (genuine stock false positive in Native Detector)
+	# optional cosmetic: ColorOS oplusex overlays (stock OnePlus false positive in Native Detector).
+	# Only reached on a CLI that DOES expose add_sus_mount. Match by mount-POINT (field 5) containing
+	# "/oplusex/" — covers both the framework and lib64 families — unioned with the oplus_overlay
+	# fs-type match (the generic "overlay" token alone is deliberately NOT matched: it would also catch
+	# /product/overlay, RROs and our own magic mounts). Line-suppression only; the mount stays live, so
+	# the oplus jars/.so keep loading. We suppress the oplusex CHILD lines themselves, never their
+	# parent, so hiding them creates no new orphan (see the "Inconsistent Mount" note above).
 	if [ "${cfg_hide_oplusex_overlays}" = "1" ]; then
-		awk '{for(i=6;i<=NF;i++) if($i=="-"){ft=$(i+1);break}} ft=="oplus_overlay"{print $5}' /proc/self/mountinfo 2>/dev/null \
-			| sort -u | while IFS= read -r mp; do [ -n "${mp}" ] && sus_mount "${mp}"; done
+		{
+			awk '$5 ~ /\/oplusex\//{print $5}' /proc/self/mountinfo 2>/dev/null
+			awk '{for(i=6;i<=NF;i++) if($i=="-"){ft=$(i+1);break}} ft=="oplus_overlay"{print $5}' /proc/self/mountinfo 2>/dev/null
+		} | sort -u | while IFS= read -r mp; do [ -n "${mp}" ] && sus_mount "${mp}"; done
 	fi
 }
 

@@ -1,17 +1,206 @@
 # KriSUSFS — Changelog
 
-## Unreleased
+## v0.1.18
 
 ### Added (experimental)
-- Stock-semantic `selinuxfs` read allows in `sepolicy.rule` for `untrusted_app`,
-  `isolated_app` and `ephemeral_app`. On stock AOSP an app can read
-  `/sys/fs/selinux/enforce` - that is how an unrooted device answers
-  "Enforcing", and a node that exists but cannot be read is what detectors
-  report as the "SELinux paradox". The rules restore the stock policy
-  semantics, so they only clear the finding when the denial is policy-borne.
-  If the block is synthesised by `ksud selinux_hide` (`cfg_selinux_hide`, on by
-  default) or by a kernel hook, the levers are that toggle or a KRILIKD-KERNEL
-  fix - the rules then apply as harmless stock duplicates.
+- **Чтение `selinuxfs` как на стоке.** В `sepolicy.rule` добавлены разрешения для
+  `untrusted_app`, `isolated_app` и `ephemeral_app`: на стоковом AOSP приложение может прочитать
+  `/sys/fs/selinux/enforce`, а узел, который есть, но не читается, детекторы называют
+  «SELinux paradox». Правила возвращают стоковую семантику политики, поэтому помогают, только
+  когда запрет идёт из политики. Если чтение режет `ksud selinux_hide` (`cfg_selinux_hide`, по
+  умолчанию включён) или хук ядра, рычаг — этот переключатель или исправление в KRILIKD-KERNEL;
+  правила тогда безвредно дублируют стоковые.
+
+### Changed
+- **Видимость пакетов — дело KRINTEGRITY.** KriSUSFS не прячет APK через путь SUSFS: он только
+  передаёт Duck Detector (`com.eltavine.duckdetector`) в цели HMA-OSS у KRINTEGRITY
+  (`hma_targets.txt`) и один раз просит её обновиться, если цель действительно добавлена.
+  Root-менеджеры, LSPosed и опасные приложения покрывают пресеты владельца
+  (root_apps/xposed/sus_apps).
+
+## v0.1.17
+
+### Added
+- **Переключение вкладок свайпом.** Горизонтальный свайп влево/вправо листает между
+  «Статус», «Защита», «Списки» и «Проверка» (как в AutoSystemBoost). Учитываются только
+  уверенные горизонтальные жесты, поэтому вертикальная прокрутка не страдает; свайпы,
+  начатые на поле ввода, слайдере или меню языка, остаются этим элементам.
+
+## v0.1.16
+
+### Changed
+- **Честный статус на карточке модуля после обновления.** Раньше установщик всегда ставил
+  «Waiting for reboot ⏱️», даже когда это обновление поверх уже работающего модуля — то есть
+  защита на самом деле активна (старая версия остаётся смонтированной и армлена до перезагрузки).
+  Теперь установщик различает случаи: при обновлении активного модуля карточка показывает
+  «Active ✅ · reboot applies the update» и сообщение «защита активна, перезагрузись когда удобно,
+  спешки нет», а «reboot to arm» остаётся только для реально свежей установки (модуль ещё не
+  армлен до первого boot). Надпись на карточке больше не противоречит установщику.
+
+## v0.1.15
+
+### Changed
+- **Главная «Статус» центрируется по вертикали.** Короткое содержимое страницы теперь стоит
+  по середине между шапкой и нижним баром (как «Обзор» у KRINTEGRITY), а не липнет к верху;
+  зазоры сверху и снизу равные. Остальные вкладки по-прежнему выравниваются по верху и
+  скроллятся. На узких экранах центрирование безопасно откатывается к верхнему краю, так что
+  верстка без прокрутки не обрезается.
+
+## v0.1.14
+
+### Changed
+- **Пропорции верхнего бара выровнены под KRINTEGRITY.** Короткое название «KriSUSFS» раньше
+  раздувалось и выглядело крупнее длинного «KRINTEGRITY»; теперь размер названия ограничен, а
+  логотип-глаз получил такие же поля вокруг, как ключ у KRINTEGRITY — бары стека читаются как
+  одна семья.
+- **Главная «Статус» помещается без прокрутки при любом DPI.** Плотнее свёрстаны hero, девиз и
+  карточки; добавлены адаптивные уровни по высоте экрана, так что всё содержимое влезает без
+  скролла на экранах примерно от 700px и выше.
+- **У каждой карточки свой уникальный значок.** «Состояние», «Фичи ядра», «Основное скрытие»,
+  «Загрузчик и свойства», «Расширенное», «Свои пути», «О модуле» и «Диагностика» получили восемь
+  разных иконок без повторов.
+
+## v0.1.13
+
+### Added
+- **Диагностика в WebUI (таб «Проверка»).** Новая вкладка запускает read-only VFS-пробу прямо на
+  устройстве и показывает отчёт: backend модифицированных системных файлов (overlay/tmpfs вместо
+  erofs), рассинхрон `st_dev` с соседями, утечка `mnt_id` через `/proc/self/fdinfo` и UID-разрыв
+  скрытых приложений. Отчёт можно скопировать или сохранить в `Download`. Проба только читает —
+  ничего не меняет.
+- **Проба теперь в составе модуля.** `diagnostics/vfs_probe.sh` кладётся в
+  `/data/adb/modules/krisusfs/diagnostics/` (раньше исключалась из zip), поэтому её можно запустить
+  из WebUI или из шелла (`sh /data/adb/modules/krisusfs/diagnostics/vfs_probe.sh`).
+
+### Changed
+- **Верхний бар в один стиль с KRINTEGRITY.** Логотип слева теперь — настоящая иконка модуля
+  (та же, что на GitHub), оформленная значком с золотым внутренним кантом и изумрудным свечением и
+  подобранным масштабом; пропорции иконки и текста выровнены по KRINTEGRITY, чтобы бары стека
+  читались как одна семья.
+
+## v0.1.12
+
+### Added
+- **VFS-probe диагностика (`diagnostics/vfs_probe.sh`).** Read-only сбор улик по VFS/метаданным для
+  Tier-4/5 находок детекторов: backend модифицированных системных файлов (overlay/tmpfs вместо erofs),
+  рассинхрон `st_dev` с соседями (проверка ASB `add/update_sus_kstat`), утечка `mnt_id` через
+  `/proc/self/fdinfo` и UID-разрыв скрытых приложений. Ничего не меняет — только собирает реальные
+  значения с устройства, чтобы правка метаданных делалась по данным, а не вслепую.
+
+### Changed
+- **Liquid-glass WebUI.** Reworked the dark/light/glass palettes to neutral AMOLED surfaces, with the
+  emerald kept for accents only, and gave the glass theme a proper translucent liquid-glass treatment
+  (diagonal wash, light top edge, soft drop) with an opaque fallback where the WebView drops
+  `backdrop-filter`. Redrew the theme (moon / sun / glass) and refresh icons to match.
+- **Honest handling of the OnePlus `oplusex` "Inconsistent Mount".** Native Detector lists the stock
+  ColorOS `/system_ext/**/oplusex/com.oplus.*` overlays as an inconsistent mount. This is a *stock*
+  false positive — the same overlays appear on **non-rooted** OnePlus — and it cannot be
+  line-suppressed on the new-ABI SUSFS CLI (which no longer exposes `add_sus_mount`), while unmounting
+  the live overlays would break ColorOS. KriSUSFS now says so plainly instead of pretending: the
+  off-by-default `cfg_hide_oplusex_overlays` logs a clear note rather than a silent no-op, the code
+  documents the parent-orphan mechanism behind "Inconsistent Mount" (hiding a parent makes its
+  children look inconsistent, so KriSUSFS only ever hides its *own* mounts, never a stock parent), and
+  the A/B diagnostics report now explains the detect and that it is the detector's own false positive
+  (the kernel's `mnt_id`-based mount hiding does not orphan these overlays, so there is nothing safe or
+  useful to do about it on-device).
+- **New installer header: the all-seeing eye.** The flashable installer now opens with a framed
+  block-art eye and the `KRILIKD FACTORY` byline, in the same spirit as the KRINTEGRITY installer's key,
+  replacing the small `.-"""-.` sketch.
+- **WebUI header icon = the module logo.** The top-left brand icon now renders the actual `icon.svg`
+  crest (hexagon badge, gold triangle, all-seeing eye) instead of a separate simplified eye glyph, so
+  the header icon is identical to the module's logo/favicon.
+- **Framework-RRO idmap hiding is now on by default** (`cfg_hide_overlay_idmap=1`). These genuine
+  `…FrameworkOverlay….apk@idmap` maps are the most common source of a Native Detector's "Found
+  Injection" verdict; the hide is view-only (the mapping keeps working), so there is no functional
+  cost. Safe no-op where the CLI lacks `add_sus_map`.
+- **/sdcard-root tool-trace sweep.** When `cfg_hide_sdcard=1`, KriSUSFS now also `sus_path`s
+  well-known analysis-tool folders that live at the storage root (e.g. MT Manager's `/sdcard/MT2`),
+  which the existing `/sdcard/Android/*` sweep could not reach. Extend the set via
+  `custom_sus_path.txt` (WebUI → "Свои пути").
+
+### Fixed
+- **No more stray `/data/adb/susfs4ksu`.** KriSUSFS keeps all of its own data in `/data/adb/krisusfs`
+  and never owned `/data/adb/susfs4ksu` — that folder is a leftover of the old `susfs4ksu` module, which
+  the installer only *disabled*. It is now removed on install and on each boot, but only when the
+  `susfs4ksu` module is gone or disabled, so an intentionally active one is never touched.
+
+## v0.1.11
+
+### Fixed
+- **Top-bar subtitle no longer spills under the controls.** The brand title and the `Всевидящий страж`
+  sub-line are now fitted to the header slot *independently*, so the shorter name can grow large while
+  the longer sub-line is sized to stay fully inside the bar instead of running under the theme switch.
+
+## v0.1.10
+
+Bigger, self-fitting brand title and a presentable list of the kernel's SUSFS features.
+
+### Changed
+- **The top brand title now fits itself to the room beside it.** `KRISUSFS · Всевидящий страж` is
+  sized to the available width: large on a wide screen (Pixel Fold / tablet) where the bar had a lot
+  of empty space, and the whole word always fits on a narrow phone (no clipped letters). It re-fits on
+  rotation / fold.
+
+### Added
+- **Kernel-features card on the Status page.** Instead of only a count (`Фичи ядра: 10`), the main
+  page now lists the concrete enabled SUSFS features as a chip grid, with the count as a badge. The
+  names are read live from `susfs show enabled_features` and shown as-is (the `CONFIG_KSU_SUSFS_`
+  prefix stripped for readability) — nothing is invented; whatever the kernel reports is what is shown.
+
+## v0.1.9
+
+Unified top bar, in the house style of KriZygisk / KRINTEGRITY.
+
+### Changed
+- **Top bar rebuilt to the shared design.** A segmented theme switch (dark / light / glass with a
+  sliding thumb) replaces the single cycling button, the language button shows the current code
+  (RU / EN …), and the Telegram button moved into the bar with the ASB emerald accent. The bar now
+  shares one `--app-bg` surface with the body in every theme, so there is no seam between the bar
+  and the frame.
+
+## v0.1.8
+
+Optional dex/odex map hiding for the stack's own payloads (defensive, off by default).
+
+### Added
+- **`cfg_hide_dex_maps`** (off). Generalises the zygisk-`.so` map hiding to the stack's own
+  `dex/odex/oat/vdex/art/jar` payloads under the modules dir, so a Native Detector that reads its
+  OWN `/proc/self/maps` (`checkArtDexMaps`) stops flagging a foreign dex VMA. Keys on dev+inode;
+  needs `add_sus_map` (safe no-op otherwise). **Honest scope:** no confirmed app-visible dex leak
+  from this stack was found — this is defensive hardening of unproven value, and it cannot hide dex
+  mapped via memfd/anon or loaded by an in-memory ClassLoader (a KriZygisk loader concern). WebUI
+  toggle under **Advanced**.
+
+## v0.1.7
+
+WebUI: a one-tap link to the KRILIKD Telegram group.
+
+### Added
+- **Telegram button** in the WebUI header (`@KRILIKD`) — opens `tg://resolve?domain=KRILIKD`
+  with an `https://t.me/KRILIKD` fallback, the same group link AutoSystemBoost uses.
+
+## v0.1.6
+
+Native Detector: fire the oplusex overlay matcher correctly, and add idmap "injection" hiding.
+
+### Fixed
+- The "hide oplusex overlays" toggle now catches the per-component overlay mounts. On real
+  ColorOS/OxygenOS each `/system_ext/{framework,lib64}/oplusex/com.oplus.*` is its own overlay mount
+  whose mount-table fs-type token is the generic `overlay` — the old match keyed on `oplus_overlay`
+  (only the kernel module name) and so matched nothing. It now matches by mount-point path containing
+  `/oplusex/` (both framework and lib64), unioned with the old fs-type match as a fallback.
+  NB: this line-suppression needs a susfs CLI with `add_sus_mount`, which the new ABI (KernelSU-Next)
+  does not ship — so on such kernels the oplusex branch is a documented no-op; the matcher is simply
+  correct the day a capable CLI is present.
+
+### Added
+- `cfg_hide_overlay_idmap` (OFF by default): `sus_map` the genuine framework-RRO idmaps
+  (`…FrameworkOverlay….apk@idmap` in `/data/resource-cache`, e.g. GooglePermissionControllerFrameworkOverlay)
+  and their backing overlay `.apk`, so Native Detector stops reporting "Found Injection". A
+  framework-targeting RRO is mmapped into every app process, so the detector sees its idmap in its own
+  `/proc/self/maps`; `add_sus_map` hides those VMAs (and `add_sus_map` *is* present on the new-ABI CLI,
+  unlike `add_sus_mount`). These are genuine stock Google/vendor components (a false positive), so it is
+  cosmetic and off by default.
 
 ## v0.1.5
 

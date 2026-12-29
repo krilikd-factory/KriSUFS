@@ -5,11 +5,53 @@
   var CFG = "/data/adb/krisusfs/config.sh";
   var SUSFS = "/data/adb/ksu/bin/susfs";
   var PERSIST = "/data/adb/krisusfs";
+  var PROBE = "/data/adb/modules/krisusfs/diagnostics/vfs_probe.sh";
+  var lastVfs = "";
   var $ = function (id) { return document.getElementById(id); };
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
 
   function sh(cmd) { return exec(cmd).then(function (r) { return r || { code: 1, stdout: "", stderr: "" }; }); }
   function out(cmd) { return sh(cmd).then(function (r) { return (r.stdout || "").trim(); }); }
+
+  // Fit the brand title to the room beside it. The name and the sub-line are measured and sized
+  // INDEPENDENTLY against the same slot (actions cluster → brand-text left), so a short name does
+  // not leave the longer sub-line ("ВСЕВИДЯЩИЙ СТРАЖ") spilling under the controls. Both always fit:
+  // large on a wide screen (Pixel Fold / tablet), the whole text on a narrow phone. Shared pattern.
+  function _brandPerPx(el, text) {
+    var cs = window.getComputedStyle(el);
+    var p = document.createElement("span");
+    p.style.cssText = "position:absolute;left:-9999px;top:-9999px;white-space:nowrap;visibility:hidden;" +
+      "font-size:100px;font-weight:" + cs.fontWeight + ";letter-spacing:" + cs.letterSpacing +
+      ";text-transform:" + cs.textTransform + ";font-family:" + cs.fontFamily;
+    p.textContent = text || "";
+    document.body.appendChild(p);
+    var w = p.getBoundingClientRect().width / 100;
+    document.body.removeChild(p);
+    return w;
+  }
+  function fitBrand() {
+    var n = document.querySelector(".brand-name");
+    var bt = document.querySelector(".brand-text");
+    var ha = document.querySelector(".header-actions");
+    if (!n || !bt || !ha) return;
+    var avail = ha.getBoundingClientRect().left - bt.getBoundingClientRect().left - 10;
+    if (avail < 24) return;
+    var pName = _brandPerPx(n, n.textContent);
+    if (!pName) return;
+    var size = Math.floor(avail / pName);
+    // Cap tighter than the slot would allow: a short brand ("KRISUSFS") otherwise balloons to
+    // fill the slot and dwarfs the longer family names. 17 keeps it in step with KRINTEGRITY.
+    if (size < 11) size = 11; else if (size > 17) size = 17;
+    n.style.fontSize = size + "px";
+    var sub = document.querySelector(".brand-sub");
+    if (sub) {
+      var ss = Math.round(size * 0.56);
+      var pSub = sub.textContent && sub.textContent.trim() ? _brandPerPx(sub, sub.textContent) : 0;
+      if (pSub) { var fit = Math.floor(avail / pSub); if (fit < ss) ss = fit; }   // never spill past the slot
+      if (ss < 7) ss = 7; else if (ss > 14) ss = 14;
+      sub.style.fontSize = ss + "px";
+    }
+  }
 
   // ---------------- i18n ----------------
   var LANGS = {
@@ -23,7 +65,7 @@
       v_active: "ЗАЩИТА АКТИВНА", v_partial: "ЧАСТИЧНО", v_off: "НЕ РАБОТАЕТ",
       d_active: "SUSFS подключён, ядро скрыто", d_partial: "SUSFS отвечает, но не все фичи включены",
       d_off: "Ядро без поддержки SUSFS или модуль не активен",
-      c_state: "Состояние", k_susfs: "SUSFS", k_variant: "Вариант", k_features: "Фичи ядра",
+      c_state: "Состояние", k_susfs: "SUSFS", k_variant: "Вариант", k_features: "Фичи ядра", feat_sub: "Включённые функции SUSFS в ядре",
       k_kernel: "Ядро", k_uname: "uname", k_boot: "Verified boot", k_marker: "Маркер ..5.u.S",
       c_core: "Основное скрытие", c_props: "Загрузчик и свойства", c_adv: "Расширенное",
       c_lists: "Свои пути", c_about: "О модуле",
@@ -31,7 +73,13 @@
       b_save_uname: "Сохранить uname", b_save_lists: "Сохранить списки", b_log: "Показать лог",
       reboot_note: "Большинство изменений SUSFS применяются после перезагрузки.",
       lists_note: "По одному пути в строке. Строки с # игнорируются.",
-      tab_status: "Статус", tab_settings: "Защита", tab_lists: "Списки",
+      tab_status: "Статус", tab_settings: "Защита", tab_lists: "Списки", tab_diag: "Проверка",
+      c_diag: "Диагностика",
+      diag_desc: "Проверка VFS-метаданных только на чтение: ищет рассинхрон st_dev, overlay-бэкенды и UID-разрывы, которыми детекторы ловят mount'ы. Ничего не меняет.",
+      diag_run: "Запустить проверку", diag_copy: "Копировать", diag_save: "В Download",
+      diag_busy: "Идёт проверка VFS… (до ~30 с)", diag_copied: "Скопировано",
+      diag_saved: "Отчёт сохранён:", diag_missing: "Скрипт проверки не найден в модуле.",
+      diag_nobridge: "Нет root-моста: открой WebUI в root-менеджере.", diag_empty: "Пустой вывод.",
       marker_clean: "чисто", marker_leak: "утечка", saved: "Сохранено",
       reboot_apply: "Сохранено — применится после перезагрузки", err: "Ошибка",
       defer: "спуфинг свойств отдан KRINTEGRITY",
@@ -48,8 +96,10 @@
       t_hide_sdcard: "Скрыть /sdcard/Android", s_hide_sdcard: "нестандартные папки",
       t_hide_data_adb: "Скрыть /data/adb", s_hide_data_adb: "главный след рута для приложений",
       t_hide_zygisk_maps: "Скрыть zygisk-карты", s_hide_zygisk_maps: ".so модулей в /proc/self/maps",
+      t_hide_dex_maps: "Скрыть dex/odex-карты", s_hide_dex_maps: "dex/oat/vdex/art модулей в /proc/self/maps (нужен add_sus_map)",
       t_hide_module_mounts: "Скрыть маунты модулей", s_hide_module_mounts: "sus_mount, без размонтирования (нужен add_sus_mount)",
-      t_hide_oplusex_overlays: "Скрыть oplusex-оверлеи", s_hide_oplusex_overlays: "косметика Native Detector (нужен add_sus_mount)",
+      t_hide_oplusex_overlays: "Скрыть oplusex-оверлеи", s_hide_oplusex_overlays: "штатный OnePlus false-positive; на new-ABI не прячется, лучше не трогать",
+      t_hide_overlay_idmap: "Скрыть idmap-оверлея", s_hide_overlay_idmap: "косметика Native Detector «injection» (нужен add_sus_map)",
       t_spoof_props: "Спуф свойств", s_spoof_props: "verified boot, ro.debuggable и др.",
       t_spoof_patch_os: "Патч системы", s_spoof_patch_os: "ro.build.version.security_patch",
       t_spoof_patch_vendor: "Патч вендора", s_spoof_patch_vendor: "ro.vendor.build.security_patch",
@@ -65,7 +115,7 @@
       v_active: "WARD ACTIVE", v_partial: "PARTIAL", v_off: "NOT WORKING",
       d_active: "SUSFS attached, kernel hidden", d_partial: "SUSFS responds but not all features are on",
       d_off: "Kernel lacks SUSFS or the module is inactive",
-      c_state: "State", k_susfs: "SUSFS", k_variant: "Variant", k_features: "Kernel features",
+      c_state: "State", k_susfs: "SUSFS", k_variant: "Variant", k_features: "Kernel features", feat_sub: "Enabled SUSFS features in the kernel",
       k_kernel: "Kernel", k_uname: "uname", k_boot: "Verified boot", k_marker: "..5.u.S marker",
       c_core: "Core hiding", c_props: "Bootloader & properties", c_adv: "Advanced",
       c_lists: "Custom paths", c_about: "About",
@@ -73,7 +123,13 @@
       b_save_uname: "Save uname", b_save_lists: "Save lists", b_log: "Show log",
       reboot_note: "Most SUSFS changes take effect after a reboot.",
       lists_note: "One path per line. Lines starting with # are ignored.",
-      tab_status: "Status", tab_settings: "Ward", tab_lists: "Lists",
+      tab_status: "Status", tab_settings: "Ward", tab_lists: "Lists", tab_diag: "Check",
+      c_diag: "Diagnostics",
+      diag_desc: "Read-only VFS-metadata probe: looks for st_dev mismatches, overlay backends and UID gaps that detectors use to catch mounts. It changes nothing.",
+      diag_run: "Run check", diag_copy: "Copy", diag_save: "To Download",
+      diag_busy: "Running VFS probe… (up to ~30s)", diag_copied: "Copied",
+      diag_saved: "Report saved:", diag_missing: "Probe script not found in the module.",
+      diag_nobridge: "No root bridge: open the WebUI in a root manager.", diag_empty: "Empty output.",
       marker_clean: "clean", marker_leak: "leak", saved: "Saved",
       reboot_apply: "Saved — applies after reboot", err: "Error",
       defer: "property spoofing delegated to KRINTEGRITY",
@@ -90,8 +146,10 @@
       t_hide_sdcard: "Hide /sdcard/Android", s_hide_sdcard: "non-standard folders",
       t_hide_data_adb: "Hide /data/adb", s_hide_data_adb: "the #1 app-visible root tell",
       t_hide_zygisk_maps: "Hide zygisk maps", s_hide_zygisk_maps: "module .so in /proc/self/maps",
+      t_hide_dex_maps: "Hide dex/odex maps", s_hide_dex_maps: "module dex/oat/vdex/art in /proc/self/maps (needs add_sus_map)",
       t_hide_module_mounts: "Hide module mounts", s_hide_module_mounts: "sus_mount, no unmounting (needs add_sus_mount)",
-      t_hide_oplusex_overlays: "Hide oplusex overlays", s_hide_oplusex_overlays: "Native Detector cosmetic (needs add_sus_mount)",
+      t_hide_oplusex_overlays: "Hide oplusex overlays", s_hide_oplusex_overlays: "stock OnePlus false positive; no-op on new-ABI, best left off",
+      t_hide_overlay_idmap: "Hide overlay idmap", s_hide_overlay_idmap: "Native Detector injection cosmetic (needs add_sus_map)",
       t_spoof_props: "Spoof properties", s_spoof_props: "verified boot, ro.debuggable…",
       t_spoof_patch_os: "System patch", s_spoof_patch_os: "ro.build.version.security_patch",
       t_spoof_patch_vendor: "Vendor patch", s_spoof_patch_vendor: "ro.vendor.build.security_patch",
@@ -121,6 +179,7 @@
   function applyI18n() {
     document.documentElement.lang = lang;
     $$("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    fitBrand();
   }
 
   // ---------------- toggle metadata ----------------
@@ -130,7 +189,7 @@
       "cfg_hide_adb_socket", "cfg_hide_tmp", "cfg_hide_sdcard",
       "cfg_hide_zygisk_maps", "cfg_hide_module_mounts"],
     props: ["cfg_spoof_props", "cfg_spoof_patch_os", "cfg_spoof_patch_vendor"],
-    adv: ["cfg_custom_uname", "cfg_uid_filter", "cfg_hide_oplusex_overlays",
+    adv: ["cfg_custom_uname", "cfg_uid_filter", "cfg_hide_oplusex_overlays", "cfg_hide_overlay_idmap", "cfg_hide_dex_maps",
       "cfg_disable_child_restrict", "cfg_hide_oem_unlock", "cfg_shrink_log", "cfg_debug_log"]
   };
   var cfg = {}; // key -> "0"/"1"/string
@@ -198,6 +257,7 @@
       "echo \"@ver=$(" + SUSFS + " show version 2>/dev/null)\"; " +
       "echo \"@var=$(" + SUSFS + " show variant 2>/dev/null)\"; " +
       "echo \"@feat=$(" + SUSFS + " show enabled_features 2>/dev/null | wc -l)\"; " +
+      "echo \"@featlist=$(" + SUSFS + " show enabled_features 2>/dev/null | tr '\\n' '|')\"; " +
       "echo \"@kver=$(awk '{print $3}' /proc/version 2>/dev/null)\"; " +
       "echo \"@uname=$(uname -r 2>/dev/null)\"; " +
       "echo \"@vbs=$(getprop ro.boot.verifiedbootstate 2>/dev/null)\"; " +
@@ -230,6 +290,32 @@
     if (cls) el.classList.add(cls);
   }
 
+  // The SUSFS CLI emits one enabled-feature token per line (e.g. CONFIG_KSU_SUSFS_SUS_PATH).
+  // Show the real tokens, lightly cleaned — strip the CONFIG_KSU_SUSFS_ noise prefix and the
+  // underscores — so the owner sees the concrete feature names, not a bare count. No mapping is
+  // invented: whatever the kernel reports is what is shown.
+  function prettyFeat(raw) {
+    var s = raw.replace(/^CONFIG_KSU_SUSFS_/i, "").replace(/^CONFIG_KSU_/i, "").replace(/^CONFIG_/i, "");
+    s = s.replace(/_/g, " ").trim();
+    return s || raw;
+  }
+  function renderFeatures(listStr) {
+    var card = $("feat-card"), grid = $("feat-grid"), cnt = $("feat-count");
+    if (!card || !grid) return;
+    var names = (listStr || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean);
+    grid.innerHTML = "";
+    if (!names.length) { card.hidden = true; if (cnt) cnt.textContent = ""; return; }
+    names.forEach(function (raw) {
+      var el = document.createElement("span");
+      el.className = "feat-chip";
+      el.textContent = prettyFeat(raw);
+      el.title = raw;
+      grid.appendChild(el);
+    });
+    if (cnt) cnt.textContent = names.length + "";
+    card.hidden = false;
+  }
+
   function renderState(s) {
     var ver = s.ver || "", feat = parseInt(s.feat || "0", 10);
     var hero = $("hero"), hv = $("hero-verdict"), hd = $("hero-desc");
@@ -247,6 +333,7 @@
     setKV("st-susfs", ver, ok ? "good" : "bad");
     setKV("st-variant", s.var);
     setKV("st-features", feat ? (feat + "") : "0", feat >= 5 ? "good" : "warn");
+    renderFeatures(s.featlist || "");
     setKV("st-kernel", s.kver);
     setKV("st-uname", s.uname);
     setKV("st-boot", (s.vbs || "?") + " / locked=" + (s.lock || "?"), s.vbs === "green" ? "good" : "warn");
@@ -313,7 +400,11 @@
     ind.style.setProperty("--ind-x", on.offsetLeft + "px");
   }
   function setTab(name) {
-    ["status", "settings", "lists"].forEach(function (n) { $("v-" + n).hidden = n !== name; });
+    ["status", "settings", "lists", "diag"].forEach(function (n) { $("v-" + n).hidden = n !== name; });
+    // Vertically centre the short Status page (like KRINTEGRITY's overview); leave the taller
+    // tabs top-aligned so they scroll from the top. `safe center` falls back to top on overflow.
+    var mainEl = document.querySelector("main");
+    if (mainEl) mainEl.classList.toggle("vcenter", name === "status");
     $$(".tabbar button").forEach(function (b) {
       var on = b.getAttribute("data-tab") === name;
       b.classList.toggle("is-active", on);
@@ -321,14 +412,21 @@
     });
     moveInd();
   }
-  var THEMES = ["dark", "light", "glass"], THEME_ICO = { dark: "#i-moon", light: "#i-sun", glass: "#i-glass" };
+  var THEMES = ["dark", "light", "glass"];
   var BAR = { dark: "#000000", light: "#eef3f0", glass: "#03100c" };
-  function applyTheme(th) {
+  // Segmented switch: set the theme, repaint the system bar, mark the active segment.
+  function setTheme(th) {
+    if (THEMES.indexOf(th) < 0) th = "dark";
     document.documentElement.setAttribute("data-theme", th);
-    $("theme-ico").setAttribute("href", THEME_ICO[th]);
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute("content", BAR[th] || "#000000");
-    localStorage.setItem("krisusfs_theme", th);
+    $$(".theme-choice").forEach(function (b) {
+      b.setAttribute("aria-checked", b.getAttribute("data-theme-choice") === th ? "true" : "false");
+    });
+    try { localStorage.setItem("krisusfs_theme", th); } catch (e) {}
+  }
+  function updateLangCode() {
+    var el = $("lang-code"); if (el) el.textContent = String(lang || "ru").slice(0, 2).toUpperCase();
   }
   function buildLangMenu() {
     var m = $("lang-menu"); m.innerHTML = "";
@@ -338,27 +436,111 @@
       if (code === lang) b.setAttribute("aria-current", "true");
       b.addEventListener("click", function () {
         lang = code; localStorage.setItem("krisusfs_lang", code);
-        m.classList.remove("open"); applyI18n(); buildToggles(); paintSwitches(); loadState();
+        m.classList.remove("open"); updateLangCode(); applyI18n(); buildToggles(); paintSwitches(); loadState();
       });
       m.appendChild(b);
     });
   }
 
-  function init() {
-    applyTheme(localStorage.getItem("krisusfs_theme") || localStorage.getItem("krisufs_theme") || "dark");
-    applyI18n(); buildLangMenu(); buildToggles();
+  // ---- Diagnostics (Tier-4 VFS probe) -------------------------------------
+  // Runs the read-only probe shipped inside the module and shows its output.
+  // The probe needs root; the manager's WebUI exec bridge runs as root.
+  function vfsRun() {
+    var b = $("btn-vfs-run"); b.classList.add("busy");
+    var box = $("vfs-out"); box.hidden = false; box.textContent = t("diag_busy");
+    $("btn-vfs-copy").hidden = true; $("btn-vfs-save").hidden = true;
+    sh("if [ -f " + PROBE + " ]; then sh " + PROBE + " 2>&1; else echo __MISSING__; fi").then(function (r) {
+      b.classList.remove("busy");
+      if (r.code === 127) { box.textContent = t("diag_nobridge"); return; }
+      var o = (r.stdout || "").replace(/\s+$/, "");
+      if (o === "__MISSING__") { box.textContent = t("diag_missing"); return; }
+      if (!o) { box.textContent = (r.stderr || "").trim() || t("diag_empty"); return; }
+      lastVfs = o; box.textContent = o;
+      $("btn-vfs-copy").hidden = false; $("btn-vfs-save").hidden = false;
+    });
+  }
+  function b64utf8(s) { try { return btoa(unescape(encodeURIComponent(s))); } catch (e) { return btoa(s); } }
+  function fallbackCopy(s) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = document.execCommand("copy"); document.body.removeChild(ta); return ok;
+    } catch (e) { return false; }
+  }
+  function copyText(s) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(s).then(function () { return true; }, function () { return fallbackCopy(s); });
+    }
+    return Promise.resolve(fallbackCopy(s));
+  }
+  function vfsCopy() {
+    if (!lastVfs) return;
+    copyText(lastVfs).then(function (ok) { toast(ok ? t("diag_copied") : t("err"), !ok); });
+  }
+  function vfsSave() {
+    if (!lastVfs) return;
+    var cmd = "mkdir -p /sdcard/Download; f=/sdcard/Download/krisusfs_vfs_$(date +%Y%m%d_%H%M%S).txt; " +
+      "printf '%s' '" + b64utf8(lastVfs) + "' | base64 -d > \"$f\" 2>/dev/null && echo \"$f\"";
+    out(cmd).then(function (p) { p = (p || "").trim(); toast(p ? (t("diag_saved") + " " + p) : t("err"), !p); });
+  }
 
-    $("btn-theme").addEventListener("click", function () {
-      var cur = document.documentElement.getAttribute("data-theme");
-      applyTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
+  function init() {
+    setTheme(localStorage.getItem("krisusfs_theme") || localStorage.getItem("krisufs_theme") || "dark");
+    applyI18n(); buildLangMenu(); updateLangCode(); buildToggles();
+
+    $$(".theme-choice").forEach(function (b) {
+      b.addEventListener("click", function () { setTheme(b.getAttribute("data-theme-choice")); });
     });
     $("btn-lang").addEventListener("click", function (e) { e.stopPropagation(); $("lang-menu").classList.toggle("open"); });
     document.addEventListener("click", function () { $("lang-menu").classList.remove("open"); });
     $("btn-reload").addEventListener("click", function () { loadState(); toast(t("saved")); });
+    (function () { var tg = $("tg-link"); if (tg) tg.addEventListener("click", function () { sh("am start -a android.intent.action.VIEW -d 'tg://resolve?domain=KRILIKD' >/dev/null 2>&1 || am start -a android.intent.action.VIEW -d 'https://t.me/KRILIKD' >/dev/null 2>&1"); }); })();
     $$(".tabbar button").forEach(function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tab")); }); });
+    setTab("status");   // land on Status and apply its centred layout (not just HTML defaults)
     moveInd();
-    requestAnimationFrame(function () { var bar = document.querySelector(".tabbar"); if (bar) bar.classList.add("ind-anim"); });
-    window.addEventListener("resize", moveInd);
+
+    // Swipe left/right to move between the four tabs (parity with ASB). Only decisive horizontal
+    // gestures count, so it never fights vertical scroll; drags that start on an editor, the
+    // language menu or a slider are left to that control.
+    (function () {
+      var ORDER = ["status", "settings", "lists", "diag"];
+      var x0 = null, y0 = null, t0 = 0, tracking = false, swiped = false;
+      function cur() {
+        for (var i = 0; i < ORDER.length; i++) { var v = $("v-" + ORDER[i]); if (v && !v.hidden) return i; }
+        return 0;
+      }
+      document.addEventListener("touchstart", function (e) {
+        // Clear the stray-tap latch per gesture: Chromium drops the trailing click once a touch
+        // moves past the slop (a >=55px swipe always does), so a flag armed on the last swipe may
+        // never have been consumed; without this reset it would swallow this new, deliberate tap.
+        swiped = false;
+        if (e.touches && e.touches.length > 1) { tracking = false; return; }
+        var tg = e.target;
+        if (tg && tg.closest && tg.closest("input,select,textarea,[type=range],.lang-menu")) {
+          tracking = false; x0 = null; return;
+        }
+        var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); tracking = true;
+      }, { passive: true });
+      document.addEventListener("touchend", function (e) {
+        if (!tracking || x0 === null) return; tracking = false;
+        var t = (e.changedTouches && e.changedTouches[0]) || e;
+        var dx = t.clientX - x0, dy = t.clientY - y0, dt = Date.now() - t0; x0 = y0 = null;
+        if (dt > 800 || Math.abs(dx) < 55 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+        var i = cur(), ni = dx < 0 ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);
+        // Arm on any tab-changing swipe (bar or content), so a trailing click never falls through
+        // onto a control in the view just swapped in; touchstart re-arms per gesture.
+        if (ni !== i) { swiped = true; setTab(ORDER[ni]); }
+      }, { passive: true });
+      // Swallow exactly one trailing click after a swipe, wherever it lands.
+      document.addEventListener("click", function (e) {
+        if (!swiped) return; swiped = false;
+        e.stopPropagation(); e.preventDefault();
+      }, true);
+    })();
+
+    requestAnimationFrame(function () { var bar = document.querySelector(".tabbar"); if (bar) bar.classList.add("ind-anim"); fitBrand(); });
+    window.addEventListener("resize", function () { moveInd(); fitBrand(); });
     $("btn-uname-save").addEventListener("click", saveUname);
     $("btn-lists-save").addEventListener("click", saveLists);
     $("btn-log").addEventListener("click", function () {
@@ -368,6 +550,9 @@
         box.textContent = x || "(empty — enable the debug log toggle)"; box.hidden = false;
       });
     });
+    $("btn-vfs-run").addEventListener("click", vfsRun);
+    $("btn-vfs-copy").addEventListener("click", vfsCopy);
+    $("btn-vfs-save").addEventListener("click", vfsSave);
 
     loadState();
   }

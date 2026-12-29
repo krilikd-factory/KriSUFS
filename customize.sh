@@ -9,11 +9,24 @@ OLD_PERSIST=/data/adb/krisufs
 DEST_BIN=/data/adb/ksu/bin
 
 ui_print ""
-ui_print "        .-\"\"\"\"\"-."
-ui_print "      .'  ( o )  '.      K r i S U S F S"
-ui_print "     (   \`-...-'   )     the warded eye"
-ui_print "      '.         .'"
-ui_print "        '-.....-'"
+ui_print "   ═══════════════════════════════════════════"
+ui_print "           █████████████"
+ui_print "       ████             ████"
+ui_print "     ██      █████████      ██"
+ui_print "   ██      ██         ██      ██"
+ui_print "  █       ██   █████   ██       █"
+ui_print "  █       ██   █████   ██       █"
+ui_print "  █       ██   █████   ██       █"
+ui_print "   ██      ██         ██      ██"
+ui_print "     ██      █████████      ██"
+ui_print "       ████             ████"
+ui_print "           █████████████"
+ui_print "             K R I S U S F S"
+ui_print "              · the warded eye ·"
+ui_print "   ═══════════════════════════════════════════"
+ui_print "    👁  SUSFS mounts · path & trace hiding · uname"
+ui_print "    ✦   KRILIKD  FACTORY   ·   packaged by krilikd"
+ui_print "   ═══════════════════════════════════════════"
 ui_print ""
 
 # ---- compatibility ----------------------------------------------------------
@@ -69,6 +82,16 @@ for other in brene susfs4ksu susfs_manager ReSuSFS; do
 			ui_print "  Disabled competing SUSFS module: ${other}"
 	fi
 done
+
+# ---- drop the stale /data/adb/susfs4ksu left by the old susfs4ksu module -----
+# KriSUSFS keeps all of its own data in ${PERSIST} (/data/adb/krisusfs); it never owns
+# /data/adb/susfs4ksu. Remove that leftover so it does not linger in /data/adb — but only
+# when the susfs4ksu module is gone or disabled here, so an intentionally active one is
+# never touched.
+if [ -d /data/adb/susfs4ksu ] && { [ ! -d "${MODULES_DIR}/susfs4ksu" ] || [ -f "${MODULES_DIR}/susfs4ksu/disable" ]; }; then
+	rm -rf /data/adb/susfs4ksu 2>/dev/null &&
+		ui_print "  Removed stale /data/adb/susfs4ksu (old SUSFS module leftover)"
+fi
 
 # ---- the module's former name ------------------------------------------------
 # A new id is a new module for the manager: it would run next to the old one. Take the settings and
@@ -131,7 +154,22 @@ chmod 0755 "${MODPATH}/post-fs-data.sh" "${MODPATH}/boot-completed.sh" \
 # under the former name is still there, it goes away only at the reboot
 [ "${KSU_HAS_HOT_INSTALL}" = "true" ] && [ ! -d "${MODULES_DIR}/${OLD_ID}" ] && export MODULE_HOT_INSTALL_REQUEST=true
 
-update_desc "Waiting for reboot ⏱️"
-ui_print ""
-ui_print "  Installed. Reboot, then open the KriSUSFS WebUI."
-ui_print ""
+# Honest card status, so it never contradicts the installer.
+# Updating over an already-installed, enabled KriSUSFS does NOT drop protection: the running
+# version stays mounted and armed until the reboot, so the card must not read "Waiting for
+# reboot" (which implies the module is off). It is already active — the reboot only swaps in
+# this build. Only a genuinely fresh install (no live module dir, or a disabled/removed one) is
+# inactive until the first boot arms it.
+if [ -d "${MODULES_DIR}/krisusfs" ] && [ ! -f "${MODULES_DIR}/krisusfs/disable" ] \
+	&& [ ! -f "${MODULES_DIR}/krisusfs/remove" ]; then
+	update_desc "Active ✅ · reboot applies the update"
+	ui_print ""
+	ui_print "  Updated. Protection stays active from the running version —"
+	ui_print "  reboot when convenient to apply this build. No rush."
+	ui_print ""
+else
+	update_desc "Inactive — reboot to arm ⏱️"
+	ui_print ""
+	ui_print "  Installed. Reboot to arm, then open the KriSUSFS WebUI."
+	ui_print ""
+fi

@@ -33,9 +33,32 @@ cfg_hide_zygisk_maps=1      # susfs: sus_map the stack's zygisk .so (KriZygisk e
 cfg_hide_module_mounts=1    # susfs: sus_mount the stack's own module/bind mounts
                             #   (only when the susfs CLI exposes add_sus_mount;
                             #    otherwise a safe no-op — never sus_path OEM files)
-cfg_hide_oplusex_overlays=0 # cosmetic: sus_mount the ColorOS oplusex overlays so
-                            #   Native Detector stops listing them. OFF: they are a
-                            #   genuine stock false positive. Needs add_sus_mount.
+cfg_hide_oplusex_overlays=0 # OnePlus/ColorOS /system_ext/**/oplusex/com.oplus.* overlays that
+                            #   Native Detector lists as "Inconsistent Mount". This is a STOCK
+                            #   false positive — the same overlays show on NON-rooted OnePlus, so
+                            #   it is not a stack trace. Leave it OFF. When set, it only
+                            #   line-suppresses via add_sus_mount — ABSENT on the new-ABI (KSU-Next)
+                            #   CLI, so a no-op there (an honest note is logged instead). NEVER hide
+                            #   these with try_umount/sus_path: unmounting live oplus overlays breaks
+                            #   ColorOS. It is harmless — the detector's OWN false positive (fixable
+                            #   only detector-side); the kernel's mnt_id-based hiding does not orphan
+                            #   these, so there is nothing to cure on-device. See utils.sh
+                            #   hide_module_mounts.
+cfg_hide_overlay_idmap=1    # sus_map the genuine framework-RRO idmaps
+                            #   (…FrameworkOverlay….apk@idmap in /data/resource-cache, e.g.
+                            #   GooglePermissionControllerFrameworkOverlay) + their backing .apk,
+                            #   so a Native Detector reading its OWN /proc/self/maps stops reporting
+                            #   "Found Injection". ON by default: these framework-RRO maps are the
+                            #   most common source of that verdict, and the hide is view-only (the
+                            #   mapping keeps working — susfs only drops the line from the app's maps
+                            #   read), so there is no functional cost. Needs add_sus_map (present on
+                            #   the new-ABI CLI; safe no-op otherwise).
+cfg_hide_dex_maps=0         # cosmetic: sus_map the stack's own dex/odex/oat/vdex/art/jar so a
+                            #   Native Detector reading its OWN /proc/self/maps (checkArtDexMaps) stops
+                            #   flagging a foreign dex VMA. OFF: no confirmed app-visible dex leak from
+                            #   this stack — defensive hardening of unproven value. Keys on dev+inode, so
+                            #   it cannot catch dex via memfd/anon or an in-memory ClassLoader (a KriZygisk
+                            #   loader concern). Needs add_sus_map (new-ABI CLI); safe no-op otherwise.
 
 # ---- bootloader / property spoofing (on by default) ------------------------
 cfg_spoof_props=1           # verified boot + ro.debuggable/secure/tags/keys...

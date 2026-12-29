@@ -109,6 +109,7 @@ capture() { # $1 этап
     echo "Tricky Store: $(ps -A 2>/dev/null | grep -ci tricky), демон kzd: $(ps -A 2>/dev/null | grep -c kzd)"
     echo "susfs: $(/data/adb/ksu/bin/susfs show version 2>/dev/null) ($(/data/adb/ksu/bin/susfs show variant 2>/dev/null)), фич: $(/data/adb/ksu/bin/susfs show enabled_features 2>/dev/null | wc -l)"
     echo "add_sus_mount в CLI: $({ /data/adb/ksu/bin/susfs; /data/adb/ksu/bin/susfs --help; } 2>&1 | grep -q add_sus_mount && echo есть || echo нет)"
+    echo "oplusex overlays в mountinfo (штатный OnePlus false-positive, см. «Как читать»): $(awk '$5 ~ /\/oplusex\//{n++} END{print n+0}' /proc/self/mountinfo 2>/dev/null)"
     echo "kernel_umount(feature): $(/data/adb/ksud feature get kernel_umount 2>/dev/null | grep -oE 'ENABLED|DISABLED|[01]' | head -n 1)"
     echo "выключено на этапе: $(tr '\n' ' ' < "$S/off" 2>/dev/null)"
     for f in monitor_mode kernel_hiding.status launch.status modules.status; do [ -s "$W/$f" ] && { echo "[$f]"; head -n 20 "$W/$f"; }; done
@@ -175,8 +176,14 @@ report() {
     echo "• «Появляется, если убрать модуль» = модуль это скрывал, он ПОМОГАЕТ → оставить включённым."
     echo "• Если строка-детект есть и в base, и во всех этапах — её причина НЕ в этих модулях (ядро/ROM/прошивка)."
     echo "• Лёгкость↔скрытие: держите KSU «Размонтировать модули» ВЫКЛ (легче всего); KriSUSFS скрывает хирургически."
-    echo "  Если детект про mount остаётся, а в CLI нет add_sus_mount (см. Состояние) — нужен susfs CLI с add_sus_mount"
-    echo "  (чистое скрытие строки mountinfo), либо на крайний случай временно включить «Размонтировать модули»."
+    echo "• «Inconsistent Mount» = детектор нашёл в /proc/self/mountinfo ребёнка, чей parent-id ссылается"
+    echo "  на mount, которого в видимом приложению списке НЕТ (скрыли родителя — дети осиротели). Значит"
+    echo "  ЛИШНЕЕ скрытие само создаёт этот детект: прячь только свои mount'ы, не трогай чужого родителя."
+    echo "  – oplusex (/system_ext/**/oplusex/com.oplus.*) — ШТАТНЫЙ false-positive OnePlus: эти оверлеи есть"
+    echo "    и на НЕ-рутованном OnePlus. НЕ прятать их try_umount — это ломает ColorOS. На new-ABI CLI (без"
+    echo "    add_sus_mount) KriSUSFS их не трогает намеренно. Это FP самого детектора (чинится только на его"
+    echo "    стороне — whitelist путей); скрытие ядра у нас по mnt_id, родителя не осиротит — лечить нечего."
+    echo "  – если осталась mount-строка про НАШИ mount'ы и в CLI ЕСТЬ add_sus_mount — cfg_hide_module_mounts=1."
     echo; echo "======== Ход"; cat "$S/log"; echo; echo конец
   } > "$R/report.txt" 2>/dev/null
   for s in base base2 ts zm kz ki kf; do for f in "$S/cap/$s"/*.png; do [ -f "$f" ] && cp "$f" "$R/$s.${f##*/}"; done; done 2>/dev/null
