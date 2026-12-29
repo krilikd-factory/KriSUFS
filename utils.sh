@@ -46,6 +46,22 @@ stack_props_owned() {
 	return 1
 }
 
+# The boot parameters are not a property, but they must tell the same story as the boot-state
+# properties. When KRINTEGRITY (or specter) owns those and the user turned its boot-state step
+# off, the properties show the real state, so /proc/bootconfig is left real as well.
+stack_boot_state_off() {
+	for _bs_mod in krintegrity specter; do
+		_bs_root="${MODULES_DIR}/${_bs_mod}"
+		[ -d "${_bs_root}" ] && [ ! -f "${_bs_root}/disable" ] && [ ! -f "${_bs_root}/remove" ] || continue
+		for _bs_key in toggle_prop_handler toggle_boot_state_props; do
+			_bs_val=$(cat "${MODULES_DIR%/*}/${_bs_mod}/config/val/${_bs_key}.val" 2>/dev/null)
+			[ "${_bs_val}" = "0" ] && { echo "${_bs_mod} ${_bs_key}"; return 0; }
+		done
+		return 1
+	done
+	return 1
+}
+
 # PackageManager visibility belongs to KRINTEGRITY's HMA-OSS integration, not to
 # SUSFS path hiding. Hand off only the detector package and let the existing
 # owner generate root_apps/xposed/sus_apps presets. Return success only when the
@@ -230,6 +246,7 @@ hide_module_mounts() {
 # no tell (a locked bootloader) nothing is set at all.
 spoof_cmdline() {
 	susfs_supports set_cmdline_or_bootconfig || { ksufs_log "cmdline: susfs CLI has no set_cmdline_or_bootconfig -> skipped"; return 0; }
+	_bs_off=$(stack_boot_state_off) && { ksufs_log "cmdline: ${_bs_off}=0, boot state left real to match the properties"; return 0; }
 	_src="${KRISUSFS_ROOT:-}/proc/cmdline"   # KRISUSFS_ROOT: a test tree, empty on the phone
 	grep -q 'androidboot\.' "${KRISUSFS_ROOT:-}/proc/bootconfig" 2>/dev/null && _src="${KRISUSFS_ROOT:-}/proc/bootconfig"
 	_fake="${PERSIST}/fake_files/${_src##*/}"

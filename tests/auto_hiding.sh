@@ -21,7 +21,8 @@ chmod +x "$T/susfs"
 export SUSFS_LOG="$T/calls"
 run() { # <function>
 	: >"$SUSFS_LOG"
-	( cfg_debug_log=0; . "$ROOT/utils.sh"; SUSFS="$T/susfs"; PERSIST="$T/persist"; KRISUSFS_ROOT="$T/r"; "$1" )
+	( cfg_debug_log=0; . "$ROOT/utils.sh"; SUSFS="$T/susfs"; PERSIST="$T/persist"; KRISUSFS_ROOT="$T/r"
+	  MODULES_DIR="$T/adb/modules"; "$1" )
 }
 mkdir -p "$T/r/proc" "$T/persist"
 
@@ -46,6 +47,20 @@ grep -q verifiedbooterror "$f" && fail "verifiedbooterror line kept"
 grep -qx 'androidboot.serialno = "abc123"' "$f" || fail "an unrelated parameter changed"
 grep -qx 'androidboot.hardware = "qcom"' "$f" || fail "an unrelated parameter changed"
 [ "$(wc -l <"$f")" -eq 5 ] || fail "line count changed beyond the dropped error line"
+
+# ---- KRINTEGRITY with its boot-state step off: the properties show the real state, so does bootconfig
+mkdir -p "$T/adb/modules/krintegrity" "$T/adb/krintegrity/config/val"
+for k in toggle_prop_handler toggle_boot_state_props; do
+	printf 0 >"$T/adb/krintegrity/config/val/$k.val"; rm -f "$f"; run spoof_cmdline
+	[ -s "$SUSFS_LOG" ] && fail "bootconfig spoofed while KRINTEGRITY $k=0: $(cat "$SUSFS_LOG")"
+	printf 1 >"$T/adb/krintegrity/config/val/$k.val"
+done
+run spoof_cmdline
+grep -qx "set_cmdline_or_bootconfig $f" "$SUSFS_LOG" || fail "bootconfig not spoofed with KRINTEGRITY boot-state on"
+printf 0 >"$T/adb/krintegrity/config/val/toggle_boot_state_props.val"; : >"$T/adb/modules/krintegrity/disable"
+run spoof_cmdline
+grep -qx "set_cmdline_or_bootconfig $f" "$SUSFS_LOG" || fail "a disabled KRINTEGRITY still decides the boot state"
+rm -rf "$T/adb"
 
 # ---- a locked phone: nothing to clean, nothing set
 printf 'androidboot.verifiedbootstate = "green"\nandroidboot.vbmeta.device_state = "locked"\n' >"$T/r/proc/bootconfig"
@@ -75,4 +90,4 @@ mkdir -p "$T/r/system/addon.d"; : >"$T/r/system/etc/init/init.lineage.rc"
 run hide_rom_traces
 [ "$(sort "$SUSFS_LOG" | tr '\n' ' ')" = "add_sus_path /system/addon.d add_sus_path /system/etc/init/init.lineage.rc " ] || fail "rom traces: $(cat "$SUSFS_LOG")"
 
-echo "PASS auto hiding: boot parameters cleaned of unlock tells only, module loops and ROM leftovers hidden, stock left alone"
+echo "PASS auto hiding: boot parameters cleaned of unlock tells only and only while KRINTEGRITY forges the boot state too, module loops and ROM leftovers hidden, stock left alone"

@@ -72,4 +72,17 @@ late_stage
 called "$phantom" && fail "the phantom-process choice made in AutoSystemBoost was overridden"
 grep -q '^ksud module config set override.description' "$T/calls" || fail "the late stage stopped early"
 
-echo "PASS stack owners: kernel_umount and the phantom-process limit are left to the enabled module that sets them, the log size is not"
+# ---- ro.oem_unlock_supported is a property: KRINTEGRITY (adb_disabler) sets it when installed ----
+printf '#!/bin/sh\necho "resetprop $*" >> "%s/calls"\n[ "$*" = ro.oem_unlock_supported ] && echo 1\nexit 0\n' "$T" > "$B/resetprop"
+oem='resetprop -n ro.oem_unlock_supported 0'
+late_stage
+called "$oem" || fail "standalone, the OEM-unlock state is not hidden"
+module krintegrity
+late_stage
+called "$oem" && fail "ro.oem_unlock_supported was set over KRINTEGRITY"
+: > "$M/krintegrity/disable"
+late_stage
+called "$oem" || fail "a disabled KRINTEGRITY still holds ro.oem_unlock_supported"
+rm -rf "$M/krintegrity"
+
+echo "PASS stack owners: kernel_umount, the phantom-process limit and ro.oem_unlock_supported are left to the enabled module that sets them, the log size is not"

@@ -343,7 +343,7 @@
 
     // stack coordination hint
     if (s.krint === "1") {
-      ["cfg_spoof_props", "cfg_spoof_patch_os", "cfg_spoof_patch_vendor"].forEach(function (k) {
+      ["cfg_spoof_props", "cfg_spoof_patch_os", "cfg_spoof_patch_vendor", "cfg_hide_oem_unlock"].forEach(function (k) {
         var row = document.querySelector('.row[data-cfg="' + k + '"] .row-sub');
         if (row) row.textContent = t("defer");
       });

@@ -97,7 +97,8 @@ fi
 # falls back to this property, so written next to ASB it only undid ASB's "stock" choice.
 [ "${cfg_disable_child_restrict}" = "1" ] && ! asb_enabled &&
 	resetprop -n persist.sys.fflag.override.settings_enable_monitor_phantom_procs false 2>/dev/null
-[ "${cfg_hide_oem_unlock}" = "1" ] && rprop_if ro.oem_unlock_supported 0
+# a property: KRINTEGRITY (adb_disabler) owns it when installed, so it is never set twice
+[ "${cfg_hide_oem_unlock}" = "1" ] && ! stack_props_owned && rprop_if ro.oem_unlock_supported 0
 
 update_date
 # Global resetprop commit — but NOT when the attestation layer owns props: a late

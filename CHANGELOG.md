@@ -9,7 +9,10 @@
   (orange/yellow/red → green), `vbmeta.device_state` (unlocked → locked), `warranty_bit`,
   `flash.locked`, а строки `verifiedbooterror`/`verifyerrorpart` убраны. Остальные байты не
   меняются. Если признаков нет (заблокированный загрузчик), ничего не ставится. Делается в
-  post-fs-data, до старта zygote. Это не свойство, поэтому работает и рядом с KRINTEGRITY.
+  post-fs-data, до старта zygote. Это не свойство, поэтому работает и рядом с KRINTEGRITY, но
+  рассказывает ту же историю, что его свойства: если в KRINTEGRITY выключен обработчик свойств
+  (`toggle_prop_handler`) или шаг boot-state (`toggle_boot_state_props`), свойства показывают
+  настоящее состояние, и `/proc/bootconfig` тоже остаётся настоящим.
 - **Скрытие следов рекавери** (`cfg_hide_recovery`, вкл.): папки TWRP, Fox, OrangeFox, PBRP в
   корне `/sdcard` скрываются `sus_path_loop` и не удаляются, это данные пользователя.
 - **Скрытие следов кастомной ROM** (`cfg_hide_rom_traces`, вкл.): `/system/addon.d` и
@@ -21,6 +24,10 @@
   стоковые и остаются видимыми.
 - Новые переключатели в WebUI на 15 языках; тест `tests/auto_hiding.sh` проверяет все три
   функции на поддельном дереве `/proc` и `/sys` (dash, bash, mksh).
+- **`ro.oem_unlock_supported` — у KRINTEGRITY.** Это свойство ставит и его `adb_disabler`;
+  теперь `cfg_hide_oem_unlock` работает только без KRINTEGRITY (или specter/playintegrityfork),
+  как спуф свойств, а WebUI пишет, что настройка у него. Тест `tests/stack_owners.sh` это
+  проверяет.
 - **README на русском** (`README.ru.md`) и раздел «Поставил и забыл» со сравнением с
   susfs4ksu-module и BRENE по их исходникам.
 

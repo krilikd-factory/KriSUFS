@@ -71,7 +71,7 @@ Everything above is on from the first boot and needs no list, no button and no r
 - **Found, not configured.** Zygisk libraries, module mounts and loops, recovery and ROM leftovers are found on the device each boot; what is not there costs nothing.
 - **Kept clean by events.** Once `/sdcard` is mounted it is watched with inotify, so the marker and manager folders go the moment they appear. The only wait is a check every 2 s for `/sdcard` until the first unlock, and it runs after `/data/adb` and the rest are already hidden.
 - **Stable identity.** The spoofed `uname` matches the kernel's KMI and is cached, so it does not change from boot to boot.
-- **Never fights the stack.** Properties go to KRINTEGRITY, the kernel umount switch to the module that declares it, the phantom‑process limit to AutoSystemBoost.
+- **Never fights the stack.** Properties (including `ro.oem_unlock_supported`) go to KRINTEGRITY, and bootconfig follows its boot‑state switch; the kernel umount switch to the module that declares it, the phantom‑process limit to AutoSystemBoost.
 - **Nothing destructive.** User data on `/sdcard` (recovery backups, app folders) is hidden, not deleted; only the SUSFS self‑test marker and KernelSU‑manager folders are removed. The bundled SUSFS CLI is never replaced by a download.
 
 ### Compared with other SUSFS modules
