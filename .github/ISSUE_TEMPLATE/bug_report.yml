@@ -33,7 +33,7 @@ body:
   - type: input
     attributes:
       label: KriSUSFS version / Версия KriSUSFS
-      placeholder: e.g. v0.1.1
+      placeholder: e.g. V1
     validations:
       required: true
   - type: input

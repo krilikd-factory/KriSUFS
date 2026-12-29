@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag, e.g. v1.0.1'
+        description: 'Release tag, e.g. V1'
         required: true
       private_chat:
         description: 'Also deliver the build to this private Telegram chat id (optional)'
@@ -59,7 +59,7 @@ jobs:
         with:
           tag_name: ${{ steps.v.outputs.tag }}
           name: KriSUSFS ${{ steps.v.outputs.tag }}
-          body_path: CHANGELOG.md
+          body_path: docs/RELEASE_NOTES.md
           files: KriSUSFS-${{ steps.v.outputs.tag }}.zip
           fail_on_unmatched_files: true
 

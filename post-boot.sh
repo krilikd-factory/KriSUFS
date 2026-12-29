@@ -113,12 +113,11 @@ ksufs_log "post-boot: core hiding up; waiting for /sdcard"
 
 # ============================================================================
 # Part 2 — needs /sdcard mounted (FBE: only after the first unlock).
-# Wait generously (old 60 s gave up before a late unlock, so the sweep + watches
-# never ran until the next reboot). Give up only after a long wait; the next boot
-# re-runs this stage regardless.
+# wait_sdcard sleeps on the unlock property event (utils.sh) and falls back to a
+# check every 2 s only where resetprop has no -w. Gives up after 30 min; the next
+# boot re-runs this stage regardless.
 # ============================================================================
-_n=0; until [ -e "${SD}/Android" ] || [ "${_n}" -ge 900 ]; do sleep 2; _n=$((_n+1)); done
-if [ ! -e "${SD}/Android" ]; then
+if ! wait_sdcard "${SD}"; then
 	ksufs_log "post-boot: /sdcard not mounted after wait; marker sweep + watches skipped until next boot"
 	exit 0
 fi

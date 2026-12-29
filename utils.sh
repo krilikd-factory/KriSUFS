@@ -147,6 +147,32 @@ ensure_uname_cache() {
 	sed -i "s|^CFG_UNAME_VER=.*|CFG_UNAME_VER='${CFG_UNAME_VER}'|" "${PERSIST}/config.sh" 2>/dev/null
 }
 
+# --- waiting for /sdcard -----------------------------------------------------
+# On an FBE device /sdcard is mounted only after the first unlock, which can come long after
+# boot. vold sets sys.user.0.ce_available=true when the user's credential-encrypted storage
+# is unlocked, and `resetprop -w NAME` sleeps on the property area's futex until NAME appears:
+# no wake-ups while the phone sits locked. -w is used only while the property is still unset,
+# so both of its forms (wait until it exists, wait until it changes) return on that one event.
+# If resetprop lacks -w, or there is no resetprop, the old check every 2 s is the fallback;
+# the storage itself mounts a moment after the event, so the same loop also covers that gap.
+# Gives up after 30 min, like before; the next boot runs the stage again.
+wait_sdcard() {   # <sdcard dir>; 0 when <dir>/Android exists
+	_ws_sd=$1
+	[ -e "${_ws_sd}/Android" ] && return 0
+	_ws_rp=$(command -v resetprop 2>/dev/null) || _ws_rp=""
+	[ -n "${_ws_rp}" ] || [ ! -x "${KSU_BIN:-/data/adb/ksu/bin}/resetprop" ] || _ws_rp="${KSU_BIN:-/data/adb/ksu/bin}/resetprop"
+	if [ -n "${_ws_rp}" ] && [ -z "$(getprop sys.user.0.ce_available 2>/dev/null)" ]; then
+		if "${_ws_rp}" -w sys.user.0.ce_available >/dev/null 2>&1; then
+			ksufs_log "post-boot: user storage unlocked (property event)"
+		else
+			ksufs_log "post-boot: resetprop has no -w; checking /sdcard every 2 s"
+		fi
+	fi
+	_ws_n=0
+	until [ -e "${_ws_sd}/Android" ] || [ "${_ws_n}" -ge 900 ]; do sleep 2; _ws_n=$((_ws_n+1)); done
+	[ -e "${_ws_sd}/Android" ]
+}
+
 # --- module & map hiding (lightest path: surgical SUSFS, no per-app umount) ---
 # Hide the stack's own zygisk libraries from /proc/self/maps scanners.
 # Best-effort: sus_map keys on the file's dev+inode, so it covers payloads mapped
@@ -154,9 +180,19 @@ ensure_uname_cache() {
 # mappings, nor an injected loader that lives outside that path — those need a
 # loader-specific lever (a KriZygisk concern), not a wider sus_map here.
 hide_zygisk_maps() {
+	_zm_n=0
 	for so in "${MODULES_DIR}"/*/zygisk/*.so; do
-		[ -f "${so}" ] && sus_map "${so}"
+		[ -f "${so}" ] && sus_map "${so}" && _zm_n=$((_zm_n+1))
 	done
+	# A zygisk/ dir without a library is logged, so a payload that is missing at this point
+	# (an update in flight, a disabled ABI) shows up in the log instead of a silent gap.
+	for _zm_d in "${MODULES_DIR}"/*/zygisk; do
+		[ -d "${_zm_d}" ] || continue
+		set -- "${_zm_d}"/*.so
+		[ -f "$1" ] || ksufs_log "zygisk-maps: ${_zm_d%/zygisk} has a zygisk/ dir but no .so"
+	done
+	ksufs_log "zygisk-maps: ${_zm_n} libraries hidden"
+	unset _zm_n _zm_d
 }
 
 # Hide the stack's own dex/odex/oat/vdex/art/jar payloads from /proc/self/maps scanners.

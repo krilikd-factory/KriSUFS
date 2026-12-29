@@ -39,6 +39,9 @@ jobs:
       - name: Automatic hiding (bootconfig, module loops, ROM leftovers)
         run: sh tests/auto_hiding.sh
 
+      - name: /sdcard wait (unlock property event, fallback)
+        run: sh tests/sdcard_wait.sh
+
       - name: shellcheck (non-blocking)
         continue-on-error: true
         run: |

@@ -1,5 +1,52 @@
 # KriSUSFS — Changelog
 
+## V1 — первый релиз / first release
+
+> Первый публичный релиз KriSUSFS. Номера v0.1.x были тестовыми сборками и как
+> релизы не публикуются; их история сохранена ниже.
+
+### Что умеет V1
+- **Скрытие root на уровне ядра через SUSFS, с первой загрузки и без настройки:**
+  `/data/adb`, `/data/local/tmp` (новые записи по inotify), нестандартные
+  `/sdcard/Android/*`, сокет adb, Zygisk-библиотеки стека в `/proc/self/maps`,
+  idmap'ы framework-RRO, loop-устройства образа модулей, следы рекавери и
+  кастомной ROM.
+- **`/proc/bootconfig` и `/proc/cmdline` без признаков разблокировки**: меняются
+  только `verifiedbootstate`, `device_state`, `warranty_bit`, `flash.locked`,
+  строки ошибок верификации убираются; на заблокированном телефоне ничего не ставится.
+- **Стабильный `uname`**, согласованный с KMI ядра и закэшированный.
+- **Один владелец на поверхность**: свойства и `ro.oem_unlock_supported` у
+  KRINTEGRITY, bootconfig следует его переключателю boot-state, kernel umount у
+  модуля, который его объявил.
+- **Ничего не удаляется из данных пользователя**: папки на `/sdcard` скрываются, а
+  не стираются. Встроенный CLI SUSFS не заменяется скачанным.
+- **WebUI на 15 языках** и VFS-проба «Проверка» без оценок, только факты.
+
+### Новое в V1
+- **Ожидание `/sdcard` по событию.** До первой разблокировки модуль спит на
+  свойстве `sys.user.0.ce_available` через `resetprop -w`, без проверок по
+  таймеру. `-w` вызывается только пока свойство не задано, поэтому обе формы
+  `-w` (ждать появления, ждать изменения) срабатывают на одном событии. Если
+  `resetprop` не умеет `-w`, остаётся прежняя проверка раз в 2 секунды. Тест
+  `tests/sdcard_wait.sh` (dash, bash, mksh).
+- **Лог покрытия Zygisk-карт**: число скрытых библиотек и модули, у которых есть
+  каталог `zygisk/`, но нет `.so`, — чтобы пропуск был виден в логе.
+- **Пост в Telegram** берётся из `docs/TELEGRAM_POST.html`, release notes — из
+  `docs/RELEASE_NOTES.md`.
+
+### English
+- First public release; v0.1.x were test builds. Kernel-level root hiding through
+  SUSFS from the first boot with no setup, bootconfig/cmdline cleaned of the unlock
+  tells only, a stable KMI-matched `uname`, one owner per surface in the KRILIKD
+  stack, nothing deleted from user data, a 15-language WebUI.
+- New: the `/sdcard` wait sleeps on the unlock property (`resetprop -w
+  sys.user.0.ce_available`) with the 2 s check only as a fallback; the zygisk-map
+  coverage is logged.
+
+---
+
+## Предрелизная история (тестовые сборки v0.1.x)
+
 ## v0.1.19
 
 ### Added

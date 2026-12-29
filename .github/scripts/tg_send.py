@@ -14,10 +14,14 @@ env:
   TG_TOPIC     forum topic id (optional; ignored by private chats)
   TG_BANNER    picture over the post (optional)
   RELEASE_URL  GitHub release page (optional; shown as a button)
+  TG_POST      post text, Telegram HTML (optional; default docs/TELEGRAM_POST.html, "{ver}" = version).
+               A missing file or one past Telegram's 1024-character caption limit falls back to
+               the short built-in caption, so a release is never lost over its text.
 """
 import html
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -78,6 +82,17 @@ def main():
         "Управление SUSFS для KernelSU: скрытие root на уровне ядра.\n\n"
         "Прошить в KernelSU → перезагрузить. Нужно ядро с SUSFS."
     )
+    post = os.environ.get("TG_POST", "").strip() or "docs/TELEGRAM_POST.html"
+    try:
+        with open(post, encoding="utf-8") as f:
+            text = f.read().strip().replace("{ver}", html.escape(ver))
+        visible = html.unescape(re.sub(r"<[^>]+>", "", text))
+        if text and len(visible.encode("utf-16-le")) // 2 <= 1024:
+            caption = text
+        else:
+            print("TG: post text empty or over 1024 characters - short caption")
+    except OSError:
+        print("TG: no post text at", post, "- short caption")
     where = ["--form-string", "chat_id=" + chat]
     if topic:
         where += ["--form-string", "message_thread_id=" + topic]

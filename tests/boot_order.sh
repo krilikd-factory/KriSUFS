@@ -11,7 +11,7 @@ f="$ROOT/post-boot.sh"
 fail() { echo "FAIL boot order: $*" >&2; exit 1; }
 ln() { grep -nF -- "$1" "$f" | head -1 | cut -d: -f1; }
 
-wait_ln=$(ln 'until [ -e "${SD}/Android"')
+wait_ln=$(ln 'if ! wait_sdcard "${SD}"')
 [ -n "$wait_ln" ] || fail "no /sdcard wait found in post-boot.sh"
 
 adb_ln=$(ln 'sus_path_loop "/data/adb"')

@@ -69,7 +69,7 @@ Custom `add_sus_path` / `add_sus_map` / `kernel umount` lists live in `/data/adb
 Everything above is on from the first boot and needs no list, no button and no reboot after an update of another module:
 
 - **Found, not configured.** Zygisk libraries, module mounts and loops, recovery and ROM leftovers are found on the device each boot; what is not there costs nothing.
-- **Kept clean by events.** Once `/sdcard` is mounted it is watched with inotify, so the marker and manager folders go the moment they appear. The only wait is a check every 2 s for `/sdcard` until the first unlock, and it runs after `/data/adb` and the rest are already hidden.
+- **Kept clean by events.** Once `/sdcard` is mounted it is watched with inotify, so the marker and manager folders go the moment they appear. Until the first unlock the module sleeps on the system's unlock property (`resetprop -w sys.user.0.ce_available`) instead of checking on a timer; only where the root manager's `resetprop` has no `-w` does it fall back to a check every 2 s. This wait starts after `/data/adb` and the rest are already hidden.
 - **Stable identity.** The spoofed `uname` matches the kernel's KMI and is cached, so it does not change from boot to boot.
 - **Never fights the stack.** Properties (including `ro.oem_unlock_supported`) go to KRINTEGRITY, and bootconfig follows its boot‑state switch; the kernel umount switch to the module that declares it, the phantom‑process limit to AutoSystemBoost.
 - **Nothing destructive.** User data on `/sdcard` (recovery backups, app folders) is hidden, not deleted; only the SUSFS self‑test marker and KernelSU‑manager folders are removed. The bundled SUSFS CLI is never replaced by a download.
@@ -83,7 +83,7 @@ Read from their sources on 2026‑12‑29: [susfs4ksu‑module](https://github.c
 | Hiding on out of the box | yes, all of the above | mostly opt‑in (cmdline, uname, ROM, loops off) | yes |
 | bootconfig / cmdline cleaning | on, only the unlock tells | off | off |
 | `uname` across reboots | stable, KMI‑matched | manual strings | new random part every boot |
-| Waits during boot | one `/sdcard` check every 2 s, then inotify | several `sleep` waits per stage, a fixed `sleep 15` | `/sdcard` check, then inotify |
+| Waits during boot | unlock property event (2 s check only without `resetprop -w`), then inotify | several `sleep` waits per stage, a fixed `sleep 15` | `/sdcard` check, then inotify |
 | Leaves properties to the attestation module | yes (KRINTEGRITY) | no, always rewrites | no, always rewrites |
 | SUSFS CLI | bundled, never downgraded | downloaded at install when online | bundled |
 
@@ -103,7 +103,7 @@ The all‑seeing eye, in the house visual language (emerald + AMOLED): three the
 
 ## 🚀 Install
 
-1. Flash **KriSUSFS‑vX.Y.Z.zip** in KernelSU (or a fork), reboot.
+1. Flash **KriSUSFS‑V1.zip** (or newer) in KernelSU (or a fork), reboot.
 2. Open the KriSUSFS WebUI to check status or tweak. That's it.
 
 Coming from **KriSUFS** (the name up to v0.1.3)? Install KriSUSFS over it and reboot: your settings and lists are taken over and the old module is removed.
