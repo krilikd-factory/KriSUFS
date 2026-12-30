@@ -1,6 +1,6 @@
 <p align="center"><img src="https://raw.githubusercontent.com/krilikd-factory/KriSUSFS/main/docs/assets/social-preview.png" alt="KriSUSFS — SUSFS root hiding for KernelSU" width="100%"></p>
 
-<h2 align="center">👁 KriSUSFS V1</h2>
+<h2 align="center">👁 KriSUSFS V2</h2>
 <p align="center"><b>Скрытие root на уровне ядра через SUSFS: поставил и забыл.<br>
 Kernel-level root hiding through SUSFS: install and forget.</b></p>
 <p align="center"><a href="#-english">🇬🇧 English</a> · <a href="#-русский">🇷🇺 Русский</a></p>
@@ -11,7 +11,7 @@ Kernel-level root hiding through SUSFS: install and forget.</b></p>
 
 > [!IMPORTANT]
 > ### 🕯️ Install
-> Flash **`KriSUSFS-V1.zip`** in KernelSU (or a fork) and reboot. Requires an arm64 kernel with SUSFS (the KRILIKD kernels ship one). With KRINTEGRITY, install KriSUSFS first.
+> Flash **`KriSUSFS-V2.zip`** in KernelSU (or a fork) and reboot. Requires an arm64 kernel with SUSFS (the KRILIKD kernels ship one). With KRINTEGRITY, install KriSUSFS first.
 
 ## 🛡️ On from the first boot
 
@@ -24,10 +24,11 @@ Kernel-level root hiding through SUSFS: install and forget.</b></p>
 
 Properties and `ro.oem_unlock_supported` belong to KRINTEGRITY, bootconfig follows its boot-state switch, the kernel umount belongs to the module that declares it. Nothing on `/sdcard` is deleted, only hidden.
 
-## ✨ New in V1
+## ✨ New in V2
 
-- Until the first unlock the module sleeps on the system's unlock property (`resetprop -w`) instead of a timer; the 2 s check stays only as a fallback.
-- The log shows how many Zygisk libraries were hidden and any module with a `zygisk/` dir but no library.
+- **Netflix no longer crashes on start.** Our own SELinux rules let apps open `/sys/fs/selinux/status` but not map it; stock Android does not let them open it at all. The rules are gone.
+- **The check page is alive:** the probe runs in the background, a pyramid rises course by course with its real progress, and the Eye opens at the end. Files are checked in batches instead of one by one.
+- **A clearer report:** `!` marks only what is worth attention, a summary stands above it, and modules that open `selinuxfs` to apps are listed.
 
 ---
 
@@ -35,7 +36,7 @@ Properties and `ro.oem_unlock_supported` belong to KRINTEGRITY, bootconfig follo
 
 > [!IMPORTANT]
 > ### 🕯️ Установка
-> Прошей **`KriSUSFS-V1.zip`** в KernelSU (или форке) и перезагрузись. Нужно arm64-ядро с SUSFS (ядра KRILIKD его содержат). Вместе с KRINTEGRITY ставь KriSUSFS первым.
+> Прошей **`KriSUSFS-V2.zip`** в KernelSU (или форке) и перезагрузись. Нужно arm64-ядро с SUSFS (ядра KRILIKD его содержат). Вместе с KRINTEGRITY ставь KriSUSFS первым.
 
 ## 🛡️ Работает с первой загрузки
 
@@ -48,10 +49,11 @@ Properties and `ro.oem_unlock_supported` belong to KRINTEGRITY, bootconfig follo
 
 Свойства и `ro.oem_unlock_supported` — у KRINTEGRITY, bootconfig следует его переключателю boot-state, kernel umount — у модуля, который его объявил. С `/sdcard` ничего не удаляется, только скрывается.
 
-## ✨ Новое в V1
+## ✨ Новое в V2
 
-- До первой разблокировки модуль спит на системном свойстве разблокировки (`resetprop -w`) вместо таймера; проверка раз в 2 с осталась только запасным путём.
-- В логе видно, сколько Zygisk-библиотек скрыто, и модули с каталогом `zygisk/` без библиотеки.
+- **Netflix больше не вылетает при запуске.** Наши же правила SELinux разрешали приложениям открыть `/sys/fs/selinux/status`, но не отобразить его в память; в стоковом Android открыть его нельзя вовсе. Правила убраны.
+- **Живая страница «Проверка»:** проверка идёт в фоне, пирамида растёт ряд за рядом по её реальному ходу, в конце открывается Око. Файлы проверяются пачками, а не по одному.
+- **Понятнее отчёт:** `!` стоит только там, где нужно внимание, сверху итог, отдельно показаны модули, которые открывают приложениям `selinuxfs`.
 
 ---
 

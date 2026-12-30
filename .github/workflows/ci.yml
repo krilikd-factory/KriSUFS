@@ -42,6 +42,9 @@ jobs:
       - name: /sdcard wait (unlock property event, fallback)
         run: sh tests/sdcard_wait.sh
 
+      - name: Apps get no selinuxfs access (Netflix crash), the probe names a module that gives it
+        run: sh tests/selinuxfs_apps.sh
+
       - name: shellcheck (non-blocking)
         continue-on-error: true
         run: |

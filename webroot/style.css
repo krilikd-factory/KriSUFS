@@ -321,6 +321,41 @@ html[data-theme="light"] .creed-pupil{fill:#fff}
 .diag-actions .btn{flex:1 1 0}      /* Copy + Save share one row (base .btn is width:100%) */
 #btn-vfs-run{flex:1 1 100%}         /* Run spans the full width on its own row */
 
+/* ---------- the lodge: progress of the VFS probe ---------- */
+.lodge{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 6px;animation:fade .4s var(--ease-out)}
+.lodge-stage{position:relative;width:min(248px,72vw);aspect-ratio:1}
+.lodge .lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--accent);stroke-width:1.4;will-change:transform,opacity}
+.lodge-ring{opacity:.75;animation:spin 36s linear infinite}
+.lodge-ring .ticks{stroke-width:9;stroke-dasharray:.14 .86;opacity:.7}
+.lodge-ring .gems{stroke:var(--gold);stroke-width:7;stroke-linecap:round;stroke-dasharray:.001 .999}
+.lodge-rays circle{stroke-width:15;stroke-dasharray:.07 .93;opacity:.5}
+.lodge-rays{animation:spin 24s linear infinite reverse}
+.lodge .lodge-square{fill:color-mix(in srgb,var(--gold) 14%,transparent);stroke:var(--gold);stroke-linejoin:round;opacity:.8}
+.lodge .lodge-leg{fill:color-mix(in srgb,var(--gold) 26%,transparent);stroke:var(--gold);stroke-linejoin:round;transform-origin:50% 10.4%}
+.lodge-leg.l{animation:legl 3.2s ease-in-out infinite alternate}
+.lodge-leg.r{animation:legr 3.2s ease-in-out infinite alternate}
+@keyframes legl{from{transform:rotate(-19deg)}to{transform:rotate(-1deg)}}
+@keyframes legr{from{transform:rotate(19deg)}to{transform:rotate(1deg)}}
+.lodge-stones polygon{fill:var(--surface);stroke:color-mix(in srgb,var(--accent) 34%,var(--surface));stroke-width:1;transition:fill .5s var(--ease),stroke .5s}
+.lodge-stones .laid polygon{fill:color-mix(in srgb,var(--accent) 46%,var(--surface));stroke:var(--accent)}
+.lodge-stones .now polygon{fill:color-mix(in srgb,var(--gold) 34%,var(--surface));stroke:var(--gold)}
+.lodge-cap{animation:capbob 2.2s ease-in-out infinite alternate}
+.lodge-cap .cap{fill:color-mix(in srgb,var(--gold) 16%,var(--surface));stroke:var(--gold);stroke-width:1.8;stroke-linejoin:round}
+.lodge-cap .lid{stroke:var(--gold);stroke-width:2;stroke-linecap:round;transition:opacity .25s}
+@keyframes capbob{from{transform:translateY(-1.5%)}to{transform:translateY(-5.5%)}}
+.lodge .lodge-glow{stroke:none}
+.lodge-glow{opacity:0;transform:scale(.6);transform-origin:50% 35%;transition:opacity .5s,transform .9s var(--ease-out)}
+.lodge .lodge-eye{stroke:var(--gold);stroke-width:2;fill:var(--surface);transform:scaleY(0);transform-origin:50% 35%;transition:transform .55s var(--ease-out) .15s}
+.lodge-eye circle{fill:var(--accent);stroke:none}.lodge-eye .pupil{fill:var(--bg)}
+.lodge.sealed .lodge-cap,.lodge.sealed .lodge-leg{animation:none}
+.lodge.sealed .lodge-cap .lid{opacity:0}
+.lodge.sealed .lodge-eye{transform:none}
+.lodge.sealed .lodge-glow{opacity:1;transform:scale(1.5)}
+.lodge-line{min-height:2.7em;text-align:center;font-size:14px;font-weight:700;line-height:1.35;color:var(--text);max-width:300px;text-wrap:balance}
+.lodge-meta{display:flex;gap:7px;font:600 12px/1 var(--mono);color:var(--text-3);font-variant-numeric:tabular-nums}
+.lodge-meta i{opacity:.5;font-style:normal}
+.vfs-sum{font-weight:700;color:var(--good)}.vfs-sum.warn{color:var(--warn)}
+
 /* ---------- switch rows ---------- */
 .row{display:flex;align-items:center;gap:12px;padding:4px 0}
 .row .row-main{flex:1;min-width:0}

@@ -19,6 +19,12 @@
 #      видимом mountinfo (скрытый susfs-mount всё ещё утекает через fdinfo).
 #   D. UID-разрыв скрытых приложений — UID приложения крутится в ps, а пакета
 #      под ним pm не показывает (скрытое приложение всё ещё планируется ядром).
+#   E. SELinux-правила модулей, которые открывают приложениям /sys/fs/selinux: на
+#      стоке приложение его не откроет, а открытый без права map узел роняет те,
+#      что читают status через mmap (так падал Netflix).
+#
+# Файлы проверяются пачками: один stat / awk / su на всё, а не на каждый файл.
+# KL_PROGRESS=<файл> — туда пишется ход проверки «<этап 1-7> <процент>» для WebUI.
 #
 #   sh vfs_probe.sh                                  полный отчёт
 #   sh vfs_probe.sh > /sdcard/Download/kl_vfs.txt    сохранить и прислать
@@ -35,14 +41,18 @@ if [ "$(id -u 2>/dev/null)" != "0" ]; then
   exit 1
 fi
 
-MI=/proc/self/mountinfo
+MI=${KL_MOUNTINFO:-/proc/self/mountinfo}
+MODS=${KL_MODULES:-/data/adb/modules}
+TAB=$(printf '\t')
+prog() { [ -n "${KL_PROGRESS:-}" ] && echo "$1 $2" > "$KL_PROGRESS"; return 0; }
+prog 1 2
 
 SUS=""
 for c in /data/adb/ksu/bin/ksu_susfs /data/adb/ap/bin/ksu_susfs ksu_susfs susfs; do
   if command -v "$c" >/dev/null 2>&1 || [ -x "$c" ]; then SUS="$c"; break; fi
 done
 
-ASBLOG=/data/adb/asb/vendor_mounts.log
+ASBLOG=${KL_ASBLOG:-/data/adb/asb/vendor_mounts.log}
 
 # КРИТИЧНО: мы бежим под root, а susfs-спуф st_dev (ASB add/update_sus_kstat)
 # рассчитан на NON-su. Поэтому root видит сырое устройство бинда даже когда
@@ -73,18 +83,6 @@ fs_for_mm() {
   awk -v k="$1" '$3==k{ n=split($0,a," - "); m=split(a[2],b," "); print b[1], b[2], $5; exit }' "$MI" 2>/dev/null
 }
 
-# mnt_id файла через fdinfo read-only fd, или "-" если не открыть.
-# fdinfo читает тот же shell, что открыл fd: mksh (/system/bin/sh) ставит close-on-exec на fd > 2,
-# открытые через exec, поэтому внешний awk их не наследует (раньше здесь всегда выходило "?").
-mnt_id_of() {
-  sh -c 'exec 9<"$1" || exit 1
-    while read -r k v; do [ "$k" = mnt_id: ] && { echo "$v"; exit 0; }; done < /proc/$$/fdinfo/9
-    echo "?"' _ "$1" 2>/dev/null || echo "-"
-}
-
-# есть ли mnt_id среди видимых mountinfo (поле 1)?
-mnt_id_visible() { awk -v id="$1" '$1==id{f=1} END{exit !f}' "$MI" 2>/dev/null; }
-
 # st_dev пути глазами uid (не-root), или "н/д" если su-as-uid недоступно.
 dev_as_uid() {
   case "$SU_UID" in
@@ -109,39 +107,35 @@ asb_kstat_state() {
 
 # Все файлы, которые подкладывают включённые модули: "живой путь<TAB>id модуля".
 # Отключённые и удаляемые модули не смонтированы, их файлы на месте — стоковые.
-MODIDX=$(mktemp 2>/dev/null) || MODIDX=/data/local/tmp/.kl_mod.$$
-MODLIVE=$(mktemp 2>/dev/null) || MODLIVE=/data/local/tmp/.kl_live.$$
-FIND=$(mktemp 2>/dev/null) || FIND=/data/local/tmp/.kl_find.$$
-trap 'rm -f "$MODIDX" "$MODLIVE" "$FIND"' EXIT
-for _md in /data/adb/modules/*/; do
+W=$(mktemp -d 2>/dev/null) || { W=/data/local/tmp/.kl_vfs.$$; mkdir -p "$W" || exit 1; }
+trap 'rm -rf "$W"' EXIT
+MODIDX=$W/idx; MODLIVE=$W/live; FIND=$W/find
+for _md in "$MODS"/*/; do
   [ -d "$_md" ] || continue
   [ -f "${_md}disable" ] || [ -f "${_md}remove" ] && continue
   _mid=${_md%/}; _mid=${_mid##*/}
   for _sr in system system_ext product vendor odm; do
     [ -d "$_md$_sr" ] || continue
     find "$_md$_sr" -type f 2>/dev/null | while IFS= read -r _f; do
-      printf '/%s%s\t%s\n' "$_sr" "${_f#"$_md$_sr"}" "$_mid"
+      _l="/$_sr${_f#"$_md$_sr"}"
+      [ -e "$_l" ] && printf '%s\t%s\n' "$_l" "$_mid"
     done
   done
 done > "$MODIDX"
-cut -f1 "$MODIDX" > "$MODLIVE"
+cut -f1 "$MODIDX" | sort -u > "$MODLIVE"
+prog 1 12
 
-# st_dev первого соседа в каталоге, которого не подкладывает ни один модуль (или "?").
-# Сосед-файл модуля сам лежит на overlay/bind и эталоном быть не может. Кеш по каталогу.
-_SIBC_D=""; _SIBC_V=""
-sib_dev() {
-  _d=$(dirname "$1")
-  [ "$_d" = "$_SIBC_D" ] && { echo "$_SIBC_V"; return; }
-  _v="?"
-  for _s in "$_d"/*; do
-    [ -f "$_s" ] || continue
-    [ "$_s" = "$1" ] && continue
-    grep -qxF "$_s" "$MODLIVE" 2>/dev/null && continue
-    _v=$(stdev_dec "$_s"); break
-  done
-  _SIBC_D=$_d; _SIBC_V=${_v:-?}
-  echo "$_SIBC_V"
+# stat пачкой: пути из stdin -> "st_dev путь".
+stat_batch() { tr '\n' '\0' | xargs -0 stat -c '%d %n' 2>/dev/null; }
+
+# Для каждого каталога из stdin — первый файл, которого не подкладывает ни один модуль.
+# Сосед-файл модуля сам лежит на overlay/bind и эталоном быть не может.
+first_clean() {
+  while IFS= read -r _d; do
+    for _s in "$_d"/*; do [ "$_s" != "${1:-}" ] && [ -f "$_s" ] && printf '%s\t%s\n' "$_d" "$_s"; done
+  done | awk -F '\t' 't==1{m[$1]=1;next} !($1 in d) && !($2 in m){d[$1]=1; print $2}' t=1 "$MODLIVE" t=2 -
 }
+sib_dev() { _v=$(dirname "$1" | first_clean "$1" | stat_batch | sed 's/ .*//'); echo "${_v:-?}"; }
 
 sep() { echo "------------------------------------------------------------"; }
 
@@ -162,24 +156,65 @@ echo "  приложений на него могут не действоват�
 echo "  su-as-uid доступно: ${SU_UID:-НЕТ (uid2000 будет 'н/д')}"
 sep
 
-while IFS="$(printf '\t')" read -r live mod; do
-  [ -e "$live" ] || continue
-  dev=$(stdev_dec "$live"); mm=$(devmm "$dev")
-  fsl=$(fs_for_mm "$mm"); set -- $fsl; fs=${1:-?}; src=${2:-?}; mp=${3:-?}
-  sdev=$(sib_dev "$live")
-  mid=$(mnt_id_of "$live"); vis="?"
-  if [ "$mid" != "-" ] && [ "$mid" != "?" ]; then
-    if mnt_id_visible "$mid"; then vis="да"; else vis="НЕТ"; fi
-  fi
-  fl=""
-  case "$fs" in overlay|tmpfs) fl="A" ;; esac
-  [ "$sdev" != "?" ] && [ -n "$dev" ] && [ "$dev" != "$sdev" ] && fl="$fl B"
-  [ "$vis" = "НЕТ" ] && fl="$fl C"
-  [ -n "$fl" ] || continue
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-    "$mod" "$(dirname "$live")" "$fs" "$src $mm" "$mp" "$dev" "$sdev" "$fl" \
-    "$(asb_kstat_state "$live")" "$(dev_as_uid 2000 "$live")" "$mid($vis)" "$(basename "$live")"
-done < "$MODIDX" > "$FIND"
+stat_batch < "$MODLIVE" > "$W/dev"
+prog 2 24
+sed 's,/[^/]*$,,' "$MODLIVE" | sort -u | first_clean | stat_batch > "$W/sib"
+prog 3 38
+# mnt_id: fdinfo читает тот же shell, что открыл fd. mksh (/system/bin/sh) ставит close-on-exec на
+# fd > 2, поэтому внешняя программа его не унаследует.
+while IFS= read -r live; do
+  { while read -r k v; do
+      [ "$k" = mnt_id: ] && { printf '%s\t%s\n' "$live" "$v"; break; }
+    done < /proc/self/fdinfo/9; } 9< "$live"
+done < "$MODLIVE" > "$W/mid" 2>/dev/null
+prog 3 52
+[ -f "$ASBLOG" ] && grep -F sus_kstat "$ASBLOG" 2>/dev/null > "$W/asb"
+[ -f "$ASBLOG" ] && haslog=1 || haslog=0
+: >> "$W/asb"
+awk -v haslog="$haslog" '
+  function dir(p) { sub(/\/[^\/]*$/, "", p); return p }
+  function base(p) { sub(/.*\//, "", p); return p }
+  t==1 { split($0,a," - "); split(a[2],b," "); r=b[1] SUBSEP b[2] SUBSEP $5
+         id[$1]=r; if (!($3 in mm)) mm[$3]=r; next }
+  t==2 || t==3 { d=$1; p=$0; sub(/^[^ ]* /, "", p); if (t==2) dev[p]=d; else sib[dir(p)]=d; next }
+  t==4 { n=index($0,"\t"); mid[substr($0,1,n-1)]=substr($0,n+1); next }
+  t==5 { tg=""; rs=""
+         for (i=1;i<=NF;i++) { if ($i ~ /^target=/) tg=substr($i,8); if ($i ~ /^result=/) rs=substr($i,8) }
+         if (tg!="") ks[tg]=rs; next }
+  { n=index($0,"\t"); live=substr($0,1,n-1); mod=substr($0,n+1)
+    if (!(live in dev)) next
+    dv=dev[live]; k=int(dv/256) ":" (dv%256); m=(live in mid) ? mid[live] : "-"
+    vis="?"; r=(k in mm) ? mm[k] : "?" SUBSEP "?" SUBSEP "?"
+    if (m!="-") { if (m in id) { vis="да"; r=id[m] } else vis="НЕТ" }
+    split(r,f,SUBSEP); s=(dir(live) in sib) ? sib[dir(live)] : "?"
+    fl=""
+    if (f[1]=="overlay" || f[1]=="tmpfs") fl="A"
+    if (s!="?" && dv!=s) fl=fl " B"
+    if (vis=="НЕТ") fl=fl " C"
+    if (fl=="") next
+    st=haslog ? "нет-записи" : "нет-лога"
+    if (live in ks) { st=ks[live]
+      if (st !~ /^(applied|apply_failed|snapshot_failed|snapshot)$/) st="нет-записи" }
+    printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", mod, dir(live), f[1], f[2] " " k, f[3], dv, s, fl, st, m "(" vis ")", base(live)
+  }' t=1 "$MI" t=2 "$W/dev" t=3 "$W/sib" t=4 "$W/mid" t=5 "$W/asb" t=6 "$MODIDX" > "$W/hit"
+prog 4 60
+
+# st_dev глазами uid 2000 — одним su на все находки.
+: > "$W/u"
+if [ -s "$W/hit" ] && [ -n "$SU_UID" ]; then
+  _c="xargs -0 stat -c '%d %n'"
+  awk -F '\t' '{print $2 "/" $11}' "$W/hit" | sort -u | tr '\n' '\0' > "$W/hitp"
+  case "$SU_UID" in
+    pos)   su 2000 -c "$_c" < "$W/hitp" ;;
+    dashu) su -u 2000 -c "$_c" < "$W/hitp" ;;
+  esac > "$W/u" 2>/dev/null
+fi
+awk -v no="$([ -n "$SU_UID" ] || echo 1)" '
+  BEGIN { OFS="\t" }
+  t==1 { d=$1; p=$0; sub(/^[^ ]* /, "", p); u[p]=d; next }
+  { split($0,f,"\t"); p=f[2] "/" f[11]; x=no ? "н/д" : ((p in u) ? u[p] : "")
+    print f[1],f[2],f[3],f[4],f[5],f[6],f[7],f[8],f[9],x,f[10],f[11] }' t=1 "$W/u" t=2 "$W/hit" > "$FIND"
+prog 4 72
 
 if [ ! -s "$FIND" ]; then
   echo "  чисто: файлы модулей не выдают себя ни backend-ом, ни st_dev, ни mnt_id."
@@ -192,16 +227,16 @@ else
       for (i=1; i<=nk; i++) {
         k=ord[i]; split(k, f, FS)
         mod=f[1]; dir=f[2]; fs=f[3]; srcmm=f[4]; mp=f[5]; dev=f[6]; sdev=f[7]; fl=f[8]; ks=f[9]; u=f[10]
-        why=""
+        why=""; mk="!"
         if (fl ~ /A/) why=why " A:backend=" fs
         if (fl ~ /B/) why=why " B:st_dev " dev "≠соседу " sdev
         if (fl ~ /C/) why=why " C:mnt_id-утечка"
-        if (ks=="applied")              v="ASB kstat применён: для приложений выровнено, не чинить"
-        else if (u!="" && u==sdev)      v="скрыто: uid 2000 видит st_dev как у соседа"
+        if (ks=="applied")              { mk="·"; v="ASB kstat применён: для приложений выровнено, не чинить" }
+        else if (u!="" && u==sdev)      { mk="·"; v="скрыто: uid 2000 видит st_dev как у соседа" }
         else if (u=="н/д" || u=="")     v="uid 2000 недоступен: вердикт по строкам выше"
         else if (fl ~ /A/)              v="видно приложениям, для которых модули не размонтированы"
         else                            v="видно: st_dev не совпадает с чистым соседом"
-        printf "  ! [%s] %s/ — файлов: %d,%s\n", mod, dir, n[k], why
+        printf "  %s [%s] %s/ — файлов: %d,%s\n", mk, mod, dir, n[k], why
         printf "      backend=%s(%s) mount=%s mnt_id=%s ASB-kstat=%s uid2000-st_dev=%s\n", fs, srcmm, mp, first[k], ks, u
         printf "      %s%s\n", ex[k], (n[k] > 3 ? sprintf(" … (+%d)", n[k]-3) : "")
         printf "      -> %s\n", v
@@ -222,6 +257,7 @@ sep
 # =============================================================================
 echo "[B2] ASB bind-цели — st_dev vs соседи (проверка add/update_sus_kstat):"
 sep
+prog 5 76
 for t in \
   /odm/etc/audio_effects_config.xml \
   /odm/etc/mixer_paths.xml \
@@ -235,9 +271,16 @@ do
   if [ -n "$dev" ] && [ "$dev" = "$sdev" ]; then
     echo "  ok  $t  (st_dev=$dev fs=$fs как у соседей — kstat/биндинг чистый)"
   else
-    echo "  ??  $t  (root-st_dev=$dev fs=$fs $mm, сосед-root=$sdev)"
-    echo "        ASB-kstat=$(asb_kstat_state "$t")  uid2000-st_dev=$(dev_as_uid 2000 "$t")"
-    echo "        -> applied/uid2000=сосед = скрыто от детектора; иначе реальный пробел"
+    ks=$(asb_kstat_state "$t")
+    if [ "$ks" = applied ]; then
+      echo "  ok  $t  (kstat ASB применён: для приложений st_dev как у соседей; root и uid 2000 видят $dev)"
+    elif [ "$fs" = erofs ] && ! grep -qxF "$t" "$MODLIVE"; then
+      echo "  ok  $t  (родной файл раздела: $fs $mm, ничего поверх не смонтировано)"
+    else
+      echo "  !   $t  (st_dev=$dev fs=$fs $mm, у соседа $sdev, uid2000=$(dev_as_uid 2000 "$t"), ASB-kstat=$ks)"
+      if [ "$sdev" = "?" ]; then echo "        -> сравнить не с чем: чистых соседей в каталоге нет"
+      else echo "        -> подменённый файл не выровнен с соседями"; fi
+    fi
   fi
 done
 echo "  (нет файла — цель на этом устройстве отсутствует, это норма)"
@@ -248,31 +291,42 @@ sep
 # =============================================================================
 echo "[D] UID-разрыв: UID приложения крутится, а pm пакета под ним не видит:"
 sep
-tmp_run=$(mktemp 2>/dev/null) || tmp_run=/data/local/tmp/.kl_run.$$
-tmp_pkg=$(mktemp 2>/dev/null) || tmp_pkg=/data/local/tmp/.kl_pkg.$$
+prog 6 84
 # только обычный app-диапазон основного юзера (10000..19999). isolated (90000+)
 # и sdk-sandbox (20000+) UID намеренно без пакета 1:1 — их не трогаем.
-for st in /proc/[0-9]*/status; do
-  u=$(awk '/^Uid:/{print $2; exit}' "$st" 2>/dev/null)
-  if [ -n "$u" ] && [ "$u" -ge 10000 ] 2>/dev/null && [ "$u" -le 19999 ] 2>/dev/null; then
-    echo "$u"
-  fi
-done 2>/dev/null | sort -u > "$tmp_run"
-pm list packages -U 2>/dev/null | sed -n 's/.*uid:\([0-9]*\).*/\1/p' | sort -u > "$tmp_pkg"
-gap=0
-while IFS= read -r u; do
-  [ -n "$u" ] || continue
-  if ! grep -qx "$u" "$tmp_pkg" 2>/dev/null; then
-    pnm=$(for st in /proc/[0-9]*/status; do
-            uu=$(awk '/^Uid:/{print $2; exit}' "$st" 2>/dev/null)
-            [ "$uu" = "$u" ] && { awk '/^Name:/{print $2; exit}' "$st"; break; }
-          done)
-    echo "  ! UID $u крутится (${pnm:-?}), но pm пакета под ним не показывает"
-    gap=$((gap + 1))
-  fi
-done < "$tmp_run"
-[ "$gap" = 0 ] && echo "  чисто: у каждого работающего UID приложения есть видимый пакет."
-rm -f "$tmp_run" "$tmp_pkg" 2>/dev/null
+# grep, а не awk: процесс может исчезнуть между glob и чтением, awk на этом останавливается.
+grep -HE '^(Name|Uid):' /proc/[0-9]*/status 2>/dev/null > "$W/ps"
+pm list packages -U 2>/dev/null | sed -n 's/.*uid:\([0-9,]*\).*/\1/p' | tr ',' '\n' | sort -u > "$W/pkg"
+if [ ! -s "$W/pkg" ]; then
+  echo "  не проверено: pm не отдал список пакетов."
+else
+  awk 't==1 { p[$1]=1; next }
+    { f=$0; sub(/:.*/, "", f)
+      if ($0 ~ /:Name:/) { nm=$0; sub(/.*:Name:[ \t]*/, "", nm); name[f]=nm; next }
+      u=$2+0; if (u>=10000 && u<=19999 && !(u in p) && !(u in g)) { g[u]=name[f]; n++ } }
+    END { for (u in g) printf "  ! UID %s крутится (%s), но pm пакета под ним не показывает\n", u, g[u]
+          if (!n) print "  чисто: у каждого работающего UID приложения есть видимый пакет." }' t=1 "$W/pkg" t=2 "$W/ps"
+fi
 sep
-echo "Готово. '!'/'!!' — то, что стоит чинить; пустая секция = чисто."
+
+# =============================================================================
+# E: SELinux-правила модулей, открывающие приложениям selinuxfs
+# =============================================================================
+echo "[E] SELinux: модули, которые открывают приложениям /sys/fs/selinux:"
+sep
+prog 7 94
+gap=0
+for _r in "$MODS"/*/sepolicy.rule; do
+  [ -f "$_r" ] || continue
+  _md=${_r%/sepolicy.rule}
+  [ -f "$_md/disable" ] || [ -f "$_md/remove" ] && continue
+  if grep -E '^[[:space:]]*allow[[:space:]].*(untrusted_app|isolated_app|ephemeral_app|appdomain).*[[:space:]]selinuxfs[[:space:]]+file.*(open|read|\*)' "$_r" >/dev/null 2>&1; then
+    echo "  ! [${_md##*/}] даёт приложениям читать selinuxfs: на стоке это запрещено, часть приложений от этого падает"
+    gap=1
+  fi
+done
+[ "$gap" = 0 ] && echo "  чисто: доступ приложений к selinuxfs модули не меняют."
+sep
+prog 7 100
+echo "Готово. '!' — стоит внимания, '·' и 'ok' — уже выровнено, чинить нечего."
 echo "Пришли этот вывод (kl_vfs.txt) — по нему сделаем точечную правку нужному модулю."

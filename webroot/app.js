@@ -77,7 +77,12 @@
       c_diag: "Диагностика",
       diag_desc: "Проверка VFS-метаданных только на чтение: ищет рассинхрон st_dev, overlay-бэкенды и UID-разрывы, которыми детекторы ловят mount'ы. Ничего не меняет.",
       diag_run: "Запустить проверку", diag_copy: "Копировать", diag_save: "В Download",
-      diag_busy: "Идёт проверка VFS… (до ~30 с)", diag_copied: "Скопировано",
+      diag_s1: "Закладываю первый камень: файлы модулей", diag_s2: "Сверяю уровнем: соседи по каталогу",
+      diag_s3: "Отмеряю циркулем: точки монтирования", diag_s4: "Смотрю чужими глазами: обычный пользователь",
+      diag_s5: "Проверяю наугольником: привязки ASB", diag_s6: "Считаю братьев ложи: процессы и пакеты",
+      diag_s7: "Ставлю печать: правила SELinux", diag_done: "Око открыто", diag_sec: "с",
+      diag_sum_ok: "Внимания ничего не требует.", diag_sum_warn: "Стоит внимания:", diag_sum_fine: "уже выровнено:",
+      diag_slow: "Проверка не завершилась за две минуты. Ниже то, что успела собрать.", diag_copied: "Скопировано",
       diag_saved: "Отчёт сохранён:", diag_missing: "Скрипт проверки не найден в модуле.",
       diag_nobridge: "Нет root-моста: открой WebUI в root-менеджере.", diag_empty: "Пустой вывод.",
       marker_clean: "чисто", marker_leak: "утечка", saved: "Сохранено",
@@ -128,7 +133,12 @@
       c_diag: "Diagnostics",
       diag_desc: "Read-only VFS-metadata probe: looks for st_dev mismatches, overlay backends and UID gaps that detectors use to catch mounts. It changes nothing.",
       diag_run: "Run check", diag_copy: "Copy", diag_save: "To Download",
-      diag_busy: "Running VFS probe… (up to ~30s)", diag_copied: "Copied",
+      diag_s1: "Laying the first stone: module files", diag_s2: "Checking with the level: folder neighbours",
+      diag_s3: "Measuring with the compasses: mounts", diag_s4: "Looking through other eyes: an ordinary user",
+      diag_s5: "Testing with the square: ASB binds", diag_s6: "Counting the brethren: processes and packages",
+      diag_s7: "Setting the seal: SELinux rules", diag_done: "The Eye is open", diag_sec: "s",
+      diag_sum_ok: "Nothing needs attention.", diag_sum_warn: "Worth attention:", diag_sum_fine: "already aligned:",
+      diag_slow: "The probe did not finish in two minutes. Below is what it has collected.", diag_copied: "Copied",
       diag_saved: "Report saved:", diag_missing: "Probe script not found in the module.",
       diag_nobridge: "No root bridge: open the WebUI in a root manager.", diag_empty: "Empty output.",
       marker_clean: "clean", marker_leak: "leak", saved: "Saved",
@@ -445,21 +455,91 @@
   }
 
   // ---- Diagnostics (read-only VFS probe) ----------------------------------
-  // Runs the read-only probe shipped inside the module and shows its output.
-  // The probe needs root; the manager's WebUI exec bridge runs as root.
+  // The manager's exec bridge holds the page until the command ends, so the probe is started in the
+  // background and the page only asks for its progress: that is what keeps the animation moving.
+  var vfsBusy = false;
+  function lodgeBuild() {
+    var g = $("lodge-stones"); if (g.firstChild) return;
+    var NS = "http://www.w3.org/2000/svg", TOP = 103, H = 12, SLOPE = 0.564;
+    for (var c = 0; c < 7; c++) {                       // 0 = the base course
+      var y1 = TOP + (7 - c) * H, y0 = y1 - H + 1.4, w0 = (y0 - 44) * SLOPE, w1 = (y1 - 44) * SLOPE, n = 8 - c;
+      var row = document.createElementNS(NS, "g");
+      for (var k = 0; k < n; k++) {
+        var a0 = 120 - w0 + 2 * w0 * k / n, b0 = 120 - w0 + 2 * w0 * (k + 1) / n;
+        var a1 = k ? a0 : 120 - w1, b1 = k < n - 1 ? b0 : 120 + w1, p = document.createElementNS(NS, "polygon");
+        p.setAttribute("points", [a0 + 0.5, y0, b0 - 0.5, y0, b1 - 0.5, y1, a1 + 0.5, y1].join(" "));
+        row.appendChild(p);
+      }
+      g.appendChild(row);
+    }
+  }
+  function lodgeShow(stage, pct, secs, done) {
+    var rows = $("lodge-stones").childNodes;
+    for (var c = 0; c < rows.length; c++) {
+      rows[c].setAttribute("class", done || c < stage - 1 ? "laid" : c === stage - 1 ? "now" : "");
+    }
+    var line = done ? t("diag_done") : t("diag_s" + stage);
+    if ($("lodge-line").textContent !== line) $("lodge-line").textContent = line;
+    $("lodge-pct").textContent = Math.round(pct) + "%";
+    $("lodge-time").textContent = secs + " " + t("diag_sec");
+    $("lodge").classList.toggle("sealed", !!done);
+  }
   function vfsRun() {
-    var b = $("btn-vfs-run"); b.classList.add("busy");
-    var box = $("vfs-out"); box.hidden = false; box.textContent = t("diag_busy");
+    if (vfsBusy) return;
+    vfsBusy = true;
+    var b = $("btn-vfs-run"), box = $("vfs-out"), sum = $("vfs-sum");
+    var dir = PERSIST + "/.vfs_" + Date.now() + "_" + Math.floor(Math.random() * 1e6), t0 = Date.now();
+    // Percent at which each stage of the probe ends: the shown stage follows the shown percent.
+    var ENDS = [12, 24, 52, 72, 80, 90, 101], real = 0, shown = 0, result = null, slow = false, timer;
+    b.classList.add("busy"); b.disabled = true;
+    box.hidden = true; sum.hidden = true;
     $("btn-vfs-copy").hidden = true; $("btn-vfs-save").hidden = true;
-    sh("if [ -f " + PROBE + " ]; then sh " + PROBE + " 2>&1; else echo __MISSING__; fi").then(function (r) {
-      b.classList.remove("busy");
-      if (r.code === 127) { box.textContent = t("diag_nobridge"); return; }
-      var o = (r.stdout || "").replace(/\s+$/, "");
-      if (o === "__MISSING__") { box.textContent = t("diag_missing"); return; }
-      if (!o) { box.textContent = (r.stderr || "").trim() || t("diag_empty"); return; }
-      lastVfs = o; box.textContent = o;
+    lodgeBuild(); lodgeShow(1, 0, 0, false); $("lodge").hidden = false;
+
+    function end(text, isReport) {
+      clearInterval(timer);
+      vfsBusy = false; b.classList.remove("busy"); b.disabled = false;
+      $("lodge").hidden = true;
+      box.textContent = text; box.hidden = false;
+      if (!isReport) return;
+      lastVfs = text;
+      var warn = (text.match(/^ {2}! /gm) || []).length, fine = (text.match(/^ {2}(?:·|ok) /gm) || []).length;
+      sum.textContent = slow ? t("diag_slow") : (warn ? t("diag_sum_warn") + " " + warn : t("diag_sum_ok")) +
+        (fine ? " · " + t("diag_sum_fine") + " " + fine : "");
+      sum.classList.toggle("warn", slow || warn > 0); sum.hidden = false;
       $("btn-vfs-copy").hidden = false; $("btn-vfs-save").hidden = false;
-    });
+    }
+    function tick() {
+      if (shown < real) shown = Math.min(real, shown + 3.5);
+      var stage = 1; while (stage < 7 && shown >= ENDS[stage - 1]) stage++;
+      var done = result !== null && (shown >= 100 || slow);
+      lodgeShow(stage, shown, Math.floor((Date.now() - t0) / 1000), done && !slow);
+      if (done) { clearInterval(timer); setTimeout(function () { end(result, true); }, slow ? 0 : 1300); }
+    }
+    function poll() {
+      sh("cat " + dir + "/p 2>/dev/null; [ -f " + dir + "/rc ] && { echo __RC__; cat " + dir + "/out; rm -rf " + dir + "; }; true").then(function (r) {
+        var o = r.stdout || "", at = o.indexOf("__RC__"), m = /^\s*\d+ (\d+)/.exec(o);
+        if (m) real = Math.max(real, Math.min(100, +m[1]));
+        if (at >= 0) {
+          real = 100; result = o.slice(at + 6).trim() || t("diag_empty");
+        } else if (Date.now() - t0 > 120000) {
+          out("cat " + dir + "/out 2>/dev/null").then(function (x) { slow = true; result = x || t("diag_empty"); });
+        } else setTimeout(poll, 500);
+      });
+    }
+    // Two frames first: the lodge is on the screen before the bridge is asked for anything.
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      timer = setInterval(tick, 80);
+      sh("[ -f " + PROBE + " ] || { echo __MISSING__; exit 0; }; find " + PERSIST + " -maxdepth 1 -name '.vfs_*' -mmin +10 -exec rm -rf {} +; mkdir -p " + dir +
+        " || exit 1; s=$(command -v setsid); $s sh -c 'KL_PROGRESS=" + dir + "/p sh " + PROBE + " >" + dir +
+        "/out 2>&1; echo $? >" + dir + "/rc' </dev/null >/dev/null 2>&1 & echo __STARTED__").then(function (r) {
+        var o = r.stdout || "";
+        if (r.code === 127) end(t("diag_nobridge"));
+        else if (o.indexOf("__MISSING__") >= 0) end(t("diag_missing"));
+        else if (o.indexOf("__STARTED__") < 0) end((r.stderr || "").trim() || t("diag_empty"));
+        else poll();
+      });
+    }); });
   }
   function b64utf8(s) { try { return btoa(unescape(encodeURIComponent(s))); } catch (e) { return btoa(s); } }
   function fallbackCopy(s) {
