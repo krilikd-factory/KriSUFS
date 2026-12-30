@@ -7,10 +7,9 @@ the AutoSystemBoost, KriZygisk and KRILIKD Kernel covers. The eye looks at
 four traces of root one after another and each one fades into an empty outline.
 `docs/assets/readme-stack-1.svg` to `readme-stack-5.svg` join it from below: the five projects in the
 order of the layers, KriSUSFS lit, each tile a link. `/banner.png` is the card cover the root manager loads through `banner=` in `module.prop`
-(raw GitHub, `main`): KernelSU Next draws it behind the whole card, so the name stands between the author
-line and the switch and the emblem under the switch (`card-zones.txt` holds their boxes). On the owner's
-card (405 dp wide, developer lines on) both are clear of the text; without the developer lines, or on a
-narrower card with a larger font, they can touch the description or the switch. None of them is part of the module ZIP.
+(raw GitHub, `main`): SukiSU Nova draws it behind the whole card, so the emblem stands
+between the author line and the switch and the name between the buttons (`card-zones.txt` holds their boxes).
+With a description of three lines or more the emblem can touch its first line. None of them is part of the module ZIP.
 
 All of it is built by one script of the shared kit in
 [AutoSystemBoost](https://github.com/krilikd-factory/AutoSystemBoost/tree/main/docs/assets/brand):
