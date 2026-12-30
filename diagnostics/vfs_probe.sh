@@ -277,7 +277,8 @@ do
     elif [ "$fs" = erofs ] && ! grep -qxF "$t" "$MODLIVE"; then
       echo "  ok  $t  (родной файл раздела: $fs $mm, ничего поверх не смонтировано)"
     else
-      echo "  !   $t  (st_dev=$dev fs=$fs $mm, у соседа $sdev, uid2000=$(dev_as_uid 2000 "$t"), ASB-kstat=$ks)"
+      m='!'; [ "$sdev" = "?" ] && m='·'
+      echo "  $m   $t  (st_dev=$dev fs=$fs $mm, у соседа $sdev, uid2000=$(dev_as_uid 2000 "$t"), ASB-kstat=$ks)"
       if [ "$sdev" = "?" ]; then echo "        -> сравнить не с чем: чистых соседей в каталоге нет"
       else echo "        -> подменённый файл не выровнен с соседями"; fi
     fi
