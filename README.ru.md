@@ -22,7 +22,7 @@
   <a href="https://github.com/krilikd-factory/KriSUSFS/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/krilikd-factory/KriSUSFS/ci.yml?branch=main&style=for-the-badge&logo=github&label=CI" alt="CI"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/📝_Changelog-334155?style=for-the-badge" alt="Changelog"></a>
   <a href="https://t.me/KRILIKD"><img src="https://img.shields.io/badge/Telegram-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram"></a>
-  <a href="#-support-the-project"><img src="https://img.shields.io/badge/Support%20KriSUSFS-DB2777?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Support KriSUSFS development"></a>
+  <a href="#-поддержать-проект"><img src="https://img.shields.io/badge/Support%20KriSUSFS-DB2777?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Support KriSUSFS development"></a>
 </p>
 
 ---
