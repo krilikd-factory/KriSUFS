@@ -341,6 +341,62 @@ hide_rom_traces() {
 	return 0
 }
 
+# --- /data/local/tmp the way init creates it --------------------------------------------
+# init makes the folder on the first boot: shell:shell, 0771, an inode next to its parent. A module
+# or a cleaner that recreates it leaves another owner or mode and a high inode, and a detector reads
+# all three with one lstat. Owner and mode are put back for real; the inode cannot be changed, so
+# SUSFS shows apps another one. The number is not a constant (the same one on every phone would be a
+# mark of its own): it is the first inode after /data/local that nothing in the top three levels of
+# /data uses, kept between boots while it stays free. Root keeps seeing the real one.
+TMP_INO_MAX=10000
+stock_shell_tmp() {
+	_R=${KRISUSFS_ROOT:-}; _st=/data/local/tmp; _st_keep="${PERSIST}/.tmp_ino"   # "<real> <shown>"
+	[ -d "${_R}${_st}" ] && [ ! -L "${_R}${_st}" ] || return 0
+	_st_om=$(stat -c '%u:%g %a' "${_R}${_st}" 2>/dev/null)
+	case "${_st_om}" in
+		''|'2000:2000 771') : ;;
+		*) chown 2000:2000 "${_R}${_st}" && chmod 0771 "${_R}${_st}" && ksufs_log "tmp: owner/mode ${_st_om} -> 2000:2000 771" ;;
+	esac
+	_st_ino=$(stat -c %i "${_R}${_st}" 2>/dev/null); _st_up=$(stat -c %i "${_R}${_st%/*}" 2>/dev/null)
+	case "${_st_ino}:${_st_up}" in :*|*:|*[!0-9:]*) ksufs_log "tmp: inode unreadable"; return 0 ;; esac
+	_st_old=0; [ -f "${_st_keep}" ] && read -r _ _st_old <"${_st_keep}"
+	case "${_st_old}" in ''|*[!0-9]*) _st_old=0 ;; esac
+	if [ "${_st_ino}" -le "${TMP_INO_MAX}" ]; then
+		rm -f "${_st_keep}"; ksufs_log "tmp: inode ${_st_ino} is stock-like -> left as it is"; return 0
+	fi
+	if [ "${_st_up}" -ge "${TMP_INO_MAX}" ]; then
+		rm -f "${_st_keep}"; ksufs_log "tmp: /data/local itself has inode ${_st_up}, a low one below it would stand out -> left as it is"; return 0
+	fi
+	susfs_supports add_sus_kstat_statically || { rm -f "${_st_keep}"; ksufs_log "tmp: susfs CLI has no add_sus_kstat_statically -> inode left"; return 0; }
+	_st_new=$(find "${_R}/data" -xdev -maxdepth 3 -exec stat -c %i {} + 2>/dev/null |
+		awk -v b="${_st_up}" -v m="${TMP_INO_MAX}" -v o="${_st_old}" '{ u[$1] }
+			END { if (!NR) exit; if (o+0 > b+0 && o+0 <= m+0 && !(o in u)) { print o; exit }
+			      for (i = b+1; i <= m; i++) if (!(i in u)) { print i; exit } }')
+	[ -n "${_st_new}" ] || { rm -f "${_st_keep}"; ksufs_log "tmp: no free inode next to /data/local -> left"; return 0; }
+	if _susfs_do sus_kstat add_sus_kstat_statically "${_st}" "${_st_new}" default default default default default \
+		default default default default default default; then
+		echo "${_st_ino} ${_st_new}" >"${_st_keep}"
+	else
+		rm -f "${_st_keep}"
+	fi
+	return 0
+}
+
+# --- leftovers of other root tools --------------------------------------------------------
+# Fixed paths under /data that root tools leave in the open and detectors ask for by name. Only what
+# exists is hidden, nothing is deleted, and the tools themselves read them as root or system, which
+# SUSFS never hides from. Folders with everyday names (Download/advanced and the like) are left out:
+# they can be the user's own, and hiding them would take them out of the file manager too.
+TOOL_TRACES="/data/local/stryker /data/local/MIO /data/local/luckys /data/DNA /data/gpu_freq_table.conf
+/data/swap_config.conf /data/system/AppRetention /data/system/NoActive /data/system/Freezer"
+hide_tool_traces() {
+	_R=${KRISUSFS_ROOT:-}
+	for _tt in ${TOOL_TRACES}; do
+		[ -e "${_R}${_tt}" ] && sus_path_loop "${_tt}"
+	done
+	return 0
+}
+
 # --- property helpers --------------------------------------------------------
 rprop_n() { resetprop -n "$1" "$2"; }
 rprop_if() {        # set only if the prop exists and differs

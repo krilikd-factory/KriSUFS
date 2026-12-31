@@ -27,6 +27,13 @@ cfg_hide_ksu_dirs=1         # remove manager app dirs + ..5.u.S from /sdcard
 cfg_hide_adb_socket=1       # hide /dev/socket/adbd
 cfg_hide_tmp=1              # hide entries under /data/local/tmp: at boot, then new ones
                             #   as they appear (inotify; dot-name scratch files skipped)
+cfg_stock_tmp=1             # /data/local/tmp as init makes it: owner shell, mode 0771 (put back for
+                            #   real) and, when the folder was recreated and its inode is over
+                            #   10000, a free low inode shown to apps (susfs sus_kstat). Nothing is
+                            #   touched when the folder is stock already
+cfg_hide_tool_traces=1      # hide leftovers of other root tools that detectors ask for by name
+                            #   (Stryker, MIO, luckys, DNA, NoActive, Freezer, AppRetention, swap/gpu
+                            #   configs under /data); only what exists, never deleted
 cfg_hide_sdcard=1           # hide non-standard /sdcard/Android entries
 cfg_hide_recovery=1         # hide custom-recovery folders on /sdcard (TWRP, OrangeFox, PBRP);
                             #   hidden with sus_path_loop, never deleted

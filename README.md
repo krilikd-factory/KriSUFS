@@ -60,11 +60,11 @@ The all‑seeing eye, in the house visual language (emerald + AMOLED): three the
 | Area | Covered |
 |------|---------|
 | Mounts | kernel umount of module mounts · hide sus mounts from non‑root procs · `add_sus_mount` line‑suppression of the stack's own binds (capability‑aware) |
-| Paths | sus‑path / sus‑path‑loop hiding · `/data/adb` · `/data/local/tmp` (at boot, then new entries via inotify) · non‑standard `/sdcard/Android` · adb socket |
+| Paths | sus‑path / sus‑path‑loop hiding · `/data/adb` · `/data/local/tmp` (at boot, then new entries via inotify), with the owner, mode and inode of a stock folder · non‑standard `/sdcard/Android` · adb socket |
 | Maps | auto `sus_map` for the stack's zygisk `.so` so `/proc/self/maps` scanners don't see them · optional `sus_map` of genuine framework‑RRO idmaps (`cfg_hide_overlay_idmap`, on) so Native Detector's "Found Injection" clears · optional `sus_map` of the stack's own dex/oat/vdex/art payloads (`cfg_hide_dex_maps`, off; defensive, needs `add_sus_map`) |
 | Kernel | `su_compat` · `selinux_hide` · AVC‑log spoof (native `avc_spoof` + susfs fallback) · uname spoof (KMI‑consistent, cached) |
 | Boot parameters | `/proc/bootconfig` (GKI) or `/proc/cmdline` served without the unlock tells: `verifiedbootstate` → green, `vbmeta.device_state` → locked, `warranty_bit`, `flash.locked`, `verifiedbooterror` dropped. Every other byte stays; nothing is set on a locked phone (`cfg_spoof_cmdline`) |
-| Leftovers | custom‑recovery folders on `/sdcard` (TWRP, OrangeFox, PBRP: hidden, never deleted) · `/system/addon.d` and lineage/crdroid init scripts · `/proc/fs/{ext4,jbd2,f2fs}/loopN` of the modules image (APEX loops stay) |
+| Leftovers | other root tools under `/data` (Stryker, NoActive, Freezer, MIO…) · custom‑recovery folders on `/sdcard` (TWRP, OrangeFox, PBRP: hidden, never deleted) · `/system/addon.d` and lineage/crdroid init scripts · `/proc/fs/{ext4,jbd2,f2fs}/loopN` of the modules image (APEX loops stay) |
 | Hygiene | remove `..5.u.S` + KSU‑manager dirs from `/sdcard` (kept clean via inotify) |
 | Properties | verified‑boot / security‑patch spoof — *delegated to KRINTEGRITY when present* |
 
@@ -105,7 +105,7 @@ A report from another phone is welcome in [Issues](https://github.com/krilikd-fa
 
 ## 🚀 Install
 
-1. Flash **KriSUSFS‑V2.zip** (or newer) in KernelSU (or a fork), reboot.
+1. Flash **KriSUSFS‑V3.zip** (or newer) in KernelSU (or a fork), reboot.
 2. Open the KriSUSFS WebUI to check status or tweak. That's it.
 
 Coming from **KriSUFS** (the name up to v0.1.3)? Install KriSUSFS over it and reboot: your settings and lists are taken over and the old module is removed.

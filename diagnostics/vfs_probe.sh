@@ -23,6 +23,9 @@
 #      стоке приложение его не откроет, а открытый без права map узел роняет те,
 #      что читают status через mmap (так падал Netflix).
 #
+#   F. /data/local/tmp — владелец, права и inode глазами приложения: пересозданная
+#      папка получает высокий inode и часто чужие права.
+#
 # Файлы проверяются пачками: один stat / awk / su на всё, а не на каждый файл.
 # KL_PROGRESS=<файл> — туда пишется ход проверки «<этап 1-7> <процент>» для WebUI.
 #
@@ -327,6 +330,34 @@ for _r in "$MODS"/*/sepolicy.rule; do
   fi
 done
 [ "$gap" = 0 ] && echo "  чисто: доступ приложений к selinuxfs модули не меняют."
+sep
+
+# =============================================================================
+# F: /data/local/tmp, как его видит приложение
+# =============================================================================
+echo "[F] /data/local/tmp: владелец, права и inode (на стоке 2000:2000, 771, inode до 10000):"
+sep
+prog 7 97
+TMPD=${KL_TMPDIR:-/data/local/tmp}
+KEEP=${KL_TMPKEEP:-/data/adb/krisusfs/.tmp_ino}
+set -- $(stat -c '%u:%g %a %i' "$TMPD" 2>/dev/null)
+if [ -z "${3:-}" ]; then
+  echo "  ·   $TMPD не читается: проверить нечего"
+else
+  if [ "$1 $2" = "2000:2000 771" ]; then echo "  ok  владелец $1, права $2"
+  else echo "  ! владелец $1, права $2: на стоке 2000:2000 и 771"; fi
+  # SUSFS показывает подмену процессам с uid приложения (10000+), root видит настоящее число
+  app=""
+  case "$SU_UID" in
+    pos)   app=$(su 19999 -c "stat -c %i '$TMPD'" 2>/dev/null | tr -cd 0-9) ;;
+    dashu) app=$(su -u 19999 -c "stat -c %i '$TMPD'" 2>/dev/null | tr -cd 0-9) ;;
+  esac
+  real=""; shown=""; [ -f "$KEEP" ] && read -r real shown < "$KEEP"
+  if [ "$3" -le 10000 ]; then echo "  ok  inode $3: как на стоке"
+  elif [ -n "$app" ] && [ "$app" -le 10000 ]; then echo "  ok  inode: приложение видит $app (настоящий $3)"
+  elif [ "$real" = "$3" ]; then echo "  ·   inode $3: KriSUSFS поставил для приложений $shown, отсюда это не проверить"
+  else echo "  ! inode $3: папку пересоздавали, приложению это видно"; fi
+fi
 sep
 prog 7 100
 echo "Готово. '!' — стоит внимания, '·' и 'ok' — уже выровнено, чинить нечего."

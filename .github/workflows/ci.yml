@@ -39,6 +39,9 @@ jobs:
       - name: Automatic hiding (bootconfig, module loops, ROM leftovers)
         run: sh tests/auto_hiding.sh
 
+      - name: /data/local/tmp as on a stock phone, leftovers of other root tools
+        run: sh tests/shell_tmp.sh
+
       - name: /sdcard wait (unlock property event, fallback)
         run: sh tests/sdcard_wait.sh
 

@@ -1,5 +1,34 @@
 # KriSUSFS — Changelog
 
+## V3
+
+### Новое
+- **Стоковый `/data/local/tmp`** (`cfg_stock_tmp`, включено). Папку, которую пересоздал модуль или
+  чистильщик, выдают высокий inode, чужой владелец и чужие права: детекторы читают всё это одним
+  `lstat`. Владелец `shell` и права `0771` возвращаются по-настоящему, а вместо inode выше 10000
+  приложения видят через SUSFS `sus_kstat` первый свободный номер после `/data/local`. Номер у
+  каждого телефона свой и не меняется между загрузками. Если папка и так стоковая, ничего не
+  делается. Саму папку модуль не прячет: на стоке она есть, её пропажа — тоже примета.
+- **Следы root-утилит** (`cfg_hide_tool_traces`, включено): Stryker, MIO, luckys, DNA, NoActive,
+  Freezer, AppRetention, конфиги swap и GPU в `/data`. Скрывается только то, что есть; ничего не
+  удаляется.
+- **Наблюдение за `/data/local`** по событиям: пересозданная папка `tmp` и новый след утилиты
+  обрабатываются сразу, без перезагрузки.
+
+### Исправлено
+- **Файл, перемещённый в `/data/local/tmp`, не скрывался до перезагрузки.** Наблюдение ждало событие
+  «унесли из папки» (`m` в busybox) вместо «принесли» (`y`); созданные в папке файлы скрывались и раньше.
+
+### Проверка (WebUI)
+- **Новый раздел [F]**: владелец, права и inode `/data/local/tmp`, в том числе глазами приложения.
+
+### English
+- **Stock `/data/local/tmp`**: owner and mode are put back, and a high inode of a recreated folder is
+  shown to apps as a free low one next to `/data/local`, different on every phone and stable.
+- **Leftovers of other root tools** under `/data` are hidden, never deleted.
+- **Files moved into `/data/local/tmp`** are hidden at once, not after a reboot.
+- `/data/local` is watched by events; the check has a new section [F].
+
 ## V2
 
 ### Исправлено

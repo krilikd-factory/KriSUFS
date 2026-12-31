@@ -148,7 +148,8 @@ update_date
 
 chmod 0755 "${MODPATH}/post-fs-data.sh" "${MODPATH}/boot-completed.sh" \
 	"${MODPATH}/post-boot.sh" "${MODPATH}/action.sh" \
-	"${MODPATH}/remove_markers.sh" "${MODPATH}/hide_new_tmp.sh" 2>/dev/null # inotifyd runs them by path, so they need the x bit
+	"${MODPATH}/remove_markers.sh" "${MODPATH}/hide_new_tmp.sh" \
+	"${MODPATH}/watch_data_local.sh" 2>/dev/null # inotifyd runs them by path, so they need the x bit
 
 # hot-install support (apply without reboot where the manager offers it); not while the module
 # under the former name is still there, it goes away only at the reboot

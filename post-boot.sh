@@ -54,6 +54,9 @@ fi
 # needs NO /sdcard, so it must run before (never behind) the storage wait.
 [ "${cfg_hide_data_adb}" = "1" ] && sus_path_loop "/data/adb"
 
+# ---- /data/local/tmp: owner, mode and inode as on a stock phone -------------
+if [ "${cfg_stock_tmp}" = "1" ]; then stock_shell_tmp; else rm -f "${PERSIST}/.tmp_ino"; fi
+
 # ---- hide /data/local/tmp entries ------------------------------------------
 # The boot pass hides what is there now; an inotify watch hides what appears later (reports, imports
 # and logs other modules write while the phone runs), so nothing waits for the next reboot.
@@ -62,7 +65,18 @@ if [ "${cfg_hide_tmp}" = "1" ]; then
 	for i in /data/local/tmp/*; do
 		[ -e "${i}" ] && sus_path_loop "${i}" && echo "${i##*/}" >>"${PERSIST}/.tmp_hidden"
 	done
-	inotifyd "${MODDIR}/hide_new_tmp.sh" /data/local/tmp:nm 2>/dev/null &
+	# n = created; moved in is y in busybox and m in toybox's own help, so both are asked for (the
+	# handler skips a name that is not there)
+	inotifyd "${MODDIR}/hide_new_tmp.sh" /data/local/tmp:nmy 2>/dev/null &
+fi
+
+# ---- leftovers of other root tools ------------------------------------------
+[ "${cfg_hide_tool_traces}" = "1" ] && hide_tool_traces
+
+# /data/local hardly ever changes. If /data/local/tmp is made anew it has another inode and the watch
+# above is on the deleted one; if a tool leaves its folder here, it should not wait for a reboot.
+if [ "${cfg_stock_tmp}" = "1" ] || [ "${cfg_hide_tmp}" = "1" ] || [ "${cfg_hide_tool_traces}" = "1" ]; then
+	inotifyd "${MODDIR}/watch_data_local.sh" /data/local:nmy 2>/dev/null &
 fi
 
 # ---- loop devices of the modules image, custom ROM leftovers ------------------

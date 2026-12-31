@@ -60,11 +60,11 @@ KriSUSFS отвечает в стеке KRILIKD за **скрытие монти
 | Область | Что покрыто |
 |------|---------|
 | Монтирования | kernel umount монтирований модулей · скрытие sus‑монтирований от процессов без root · подавление строк собственных bind‑монтирований стека через `add_sus_mount` (если CLI это умеет) |
-| Пути | sus‑path / sus‑path‑loop · `/data/adb` · `/data/local/tmp` (при загрузке, затем новые записи через inotify) · нестандартные папки `/sdcard/Android` · сокет adb |
+| Пути | sus‑path / sus‑path‑loop · `/data/adb` · `/data/local/tmp` (при загрузке, затем новые записи через inotify), владелец, права и inode как у стоковой папки · нестандартные папки `/sdcard/Android` · сокет adb |
 | Карты памяти | автоматический `sus_map` для zygisk `.so` стека, чтобы их не видели сканеры `/proc/self/maps` · `sus_map` настоящих idmap фреймворковых RRO (`cfg_hide_overlay_idmap`, вкл.), чтобы Native Detector не писал «Found Injection» · `sus_map` собственных dex/oat/vdex/art стека (`cfg_hide_dex_maps`, выкл.; защитная мера, нужен `add_sus_map`) |
 | Ядро | `su_compat` · `selinux_hide` · спуф AVC‑лога (родной `avc_spoof` + запасной вариант susfs) · спуф uname (согласован с KMI, кешируется) |
 | Параметры загрузки | `/proc/bootconfig` (GKI) или `/proc/cmdline` без признаков разблокировки: `verifiedbootstate` → green, `vbmeta.device_state` → locked, `warranty_bit`, `flash.locked`, строки `verifiedbooterror` убраны. Остальные байты не меняются; на заблокированном телефоне ничего не ставится (`cfg_spoof_cmdline`) |
-| Остатки | папки кастомного рекавери на `/sdcard` (TWRP, OrangeFox, PBRP: скрыты, не удаляются) · `/system/addon.d` и init‑скрипты lineage/crdroid · `/proc/fs/{ext4,jbd2,f2fs}/loopN` образа модулей (loop‑устройства APEX остаются видимыми) |
+| Остатки | другие root‑утилиты в `/data` (Stryker, NoActive, Freezer, MIO…) · папки кастомного рекавери на `/sdcard` (TWRP, OrangeFox, PBRP: скрыты, не удаляются) · `/system/addon.d` и init‑скрипты lineage/crdroid · `/proc/fs/{ext4,jbd2,f2fs}/loopN` образа модулей (loop‑устройства APEX остаются видимыми) |
 | Гигиена | удаление `..5.u.S` и папок менеджеров KSU с `/sdcard` (чистота поддерживается через inotify) |
 | Свойства | спуф verified boot и патча безопасности, *передаётся KRINTEGRITY, если он установлен* |
 
@@ -105,7 +105,7 @@ KriSUSFS отвечает в стеке KRILIKD за **скрытие монти
 
 ## 🚀 Установка
 
-1. Прошейте **KriSUSFS‑V2.zip** (или новее) в KernelSU (или форке) и перезагрузитесь.
+1. Прошейте **KriSUSFS‑V3.zip** (или новее) в KernelSU (или форке) и перезагрузитесь.
 2. Откройте WebUI KriSUSFS, чтобы посмотреть статус или что‑то поменять. Всё.
 
 Переходите с **KriSUFS** (имя до v0.1.3)? Установите KriSUSFS поверх и перезагрузитесь: настройки и списки перенесутся, а старый модуль удалится.
