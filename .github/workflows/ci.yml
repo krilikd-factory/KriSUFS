@@ -51,6 +51,9 @@ jobs:
       - name: Apps get no selinuxfs access (Netflix crash), the probe names a module that gives it
         run: sh tests/selinuxfs_apps.sh
 
+      - name: VFS probe covers ColorOS OEM partitions without mount writes
+        run: sh tests/vfs_probe_partitions.sh
+
       - name: shellcheck (non-blocking)
         continue-on-error: true
         run: |
