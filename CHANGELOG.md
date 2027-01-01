@@ -1,5 +1,21 @@
 # KriSUSFS — Changelog
 
+## V4
+
+### Исправлено
+- **Постороннее событие inotify больше не запускает полную очистку `/sdcard`.** Обработчик
+  `remove_markers.sh` теперь сначала проверяет имя созданного объекта и реагирует только на
+  SUSFS-маркер и каталоги поддерживаемых KernelSU-менеджеров. Прямой вызов при загрузке по-прежнему
+  выполняет полный ограниченный sweep всех известных мест.
+- Новых фоновых workers и периодического опроса нет: сохранена событийная модель. Численный
+  прирост производительности или времени работы от батареи не заявляется без замеров на телефоне.
+- `tests/remove_markers_events.sh` проверяет unrelated/manager/marker/boot-сценарии, все целевые
+  имена и невозможность выхода удаления за пределы временного каталога.
+
+### English
+- Unrelated inotify events no longer trigger a full marker sweep. Boot behaviour and every
+  supported manager/marker target are preserved, with no polling worker added.
+
 ## V3
 
 ### Новое

@@ -30,6 +30,9 @@ jobs:
       - name: Execute bits of the scripts inotifyd runs
         run: sh tests/exec_bits.sh
 
+      - name: Marker cleanup runs only for relevant events
+        run: sh tests/remove_markers_events.sh
+
       - name: Late stage hides root tells before it waits for /sdcard
         run: sh tests/boot_order.sh
 
