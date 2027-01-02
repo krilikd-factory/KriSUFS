@@ -1,5 +1,22 @@
 # KriSUSFS — Changelog
 
+## V5
+
+### Диагностика
+- **VFS-probe теперь индексирует OEM-разделы ColorOS/OxygenOS:** `my_product`, `my_stock`,
+  `my_region`, `my_carrier`, `my_company`, `my_engineering`, `my_heytap` и `my_manifest`.
+  Находки вроде `/my_product/etc/…` можно связать с модулем, который подкладывает файл,
+  вместо потери этой улики перед точечным исправлением.
+- Итог отчёта явно напоминает: `!` относится к модулю в квадратных скобках и не является
+  автоматически ошибкой KriSUSFS. Глобальное размонтирование чужого overlay не добавляется.
+- Изменения только read-only: mount/VFS/kstat-политика, boot-пути и событийная модель не менялись.
+  `tests/vfs_probe_partitions.sh` закрепляет OEM-покрытие и отсутствие новых операций записи.
+
+### English
+- The read-only VFS probe now covers ColorOS/OxygenOS OEM partitions, including `my_product`,
+  so third-party overlay findings can be attributed to their owning module. No mount, VFS or
+  kstat policy is changed, and no global unmount is added.
+
 ## V4
 
 ### Исправлено

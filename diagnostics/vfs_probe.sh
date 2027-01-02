@@ -117,7 +117,12 @@ for _md in "$MODS"/*/; do
   [ -d "$_md" ] || continue
   [ -f "${_md}disable" ] || [ -f "${_md}remove" ] && continue
   _mid=${_md%/}; _mid=${_mid##*/}
-  for _sr in system system_ext product vendor odm; do
+  # ColorOS/OxygenOS keeps additional read-only partitions at the filesystem root.
+  # In particular, Honeypot findings under /my_product cannot be attributed to a
+  # module when the index stops at system/product/vendor/odm.
+  for _sr in system system_ext product vendor odm \
+    my_product my_stock my_region my_carrier my_company my_engineering \
+    my_heytap my_manifest; do
     [ -d "$_md$_sr" ] || continue
     find "$_md$_sr" -type f 2>/dev/null | while IFS= read -r _f; do
       _l="/$_sr${_f#"$_md$_sr"}"
@@ -151,7 +156,7 @@ sep
 # =============================================================================
 # A + B + C: системные файлы, модифицированные модулями (KernelSU overlay/mount)
 # =============================================================================
-echo "[A/B/C] Файлы включённых модулей в системных разделах (/data/adb/modules/*/system*):"
+echo "[A/B/C] Файлы включённых модулей в системных/OEM-разделах (system*, my_*):"
 echo "  Одинаковые находки одного модуля в одном каталоге свёрнуты в одну строку."
 echo "  Эталон — сосед в каталоге, которого не подкладывает ни один модуль."
 echo "  uid 2000 — это shell, а не приложение: kstat-спуф и размонтирование KernelSU для"
@@ -361,4 +366,6 @@ fi
 sep
 prog 7 100
 echo "Готово. '!' — стоит внимания, '·' и 'ok' — уже выровнено, чинить нечего."
+echo "Модуль, которому принадлежит находка, указан в [скобках]: '!' у чужого overlay"
+echo "не является автоматически ошибкой KriSUSFS и не требует глобального размонтирования."
 echo "Пришли этот вывод (kl_vfs.txt) — по нему сделаем точечную правку нужному модулю."
