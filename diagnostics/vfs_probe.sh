@@ -26,8 +26,12 @@
 #   F. /data/local/tmp — владелец, права и inode глазами приложения: пересозданная
 #      папка получает высокий inode и часто чужие права.
 #   G. живые маунты, сделанные root: бинд, файл которого лежит вне папки модуля, в
-#      разделах A-C не виден. Это список с владельцем, а не приговор.
+#      разделах A-C не виден. Это список с владельцем, а не приговор. Маунты одного владельца в
+#      общем каталоге — одна строка со счётом и примерами.
 #   H. личные рекомендации: что внести или убрать на странице «Списки» (list_advice.sh).
+#
+# Метки: '!' стоит внимания, '?' решать владельцу телефона (оверлей другого модуля на виду: это не
+# сбой KriSUSFS, у размонтирования есть цена), '·' и 'ok' выровнено. WebUI считает строки по ним.
 #
 # Файлы проверяются пачками: один stat / awk / su на всё, а не на каждый файл.
 # KL_RECS=1 — после текста рекомендаций тот же список блоком @@KL-REC для WebUI.
@@ -155,7 +159,11 @@ sep() { echo "------------------------------------------------------------"; }
 echo "KRILIKD VFS-probe (read-only) — $(date 2>/dev/null)"
 echo "SUSFS CLI : ${SUS:-не найден}"
 echo "mountinfo : $(wc -l < "$MI" 2>/dev/null) строк"
+echo "Личные рекомендации для «Списков» — последний раздел, [H]."
 sep
+
+# tee: метки отчёта считаются в конце, а печатается он, как и раньше, по ходу проверки.
+{
 
 # =============================================================================
 # A + B + C: системные файлы, модифицированные модулями (KernelSU overlay/mount)
@@ -226,6 +234,8 @@ awk -v no="$([ -n "$SU_UID" ] || echo 1)" '
   t==1 { d=$1; p=$0; sub(/^[^ ]* /, "", p); u[p]=d; next }
   { split($0,f,"\t"); p=f[2] "/" f[11]; x=no ? "н/д" : ((p in u) ? u[p] : "")
     print f[1],f[2],f[3],f[4],f[5],f[6],f[7],f[8],f[9],x,f[10],f[11] }' t=1 "$W/u" t=2 "$W/hit" > "$FIND"
+# Оверлеи модулей с обычным id: «точка<TAB>модуль». По ним раздел [H] даёт совет с ценой.
+awk -F '\t' '$8 ~ /A/ && $8 !~ /C/ && $11+0 < 2000000000 && $5 ~ /^\// && !(($5,$1) in s) { s[$5,$1]; print $5 "\t" $1 }' "$FIND" > "$W/ovl"
 prog 4 72
 
 if [ ! -s "$FIND" ]; then
@@ -245,8 +255,10 @@ else
         if (fl ~ /C/) why=why " C:mnt_id-утечка"
         if (ks=="applied")              { mk="·"; v="ASB kstat применён: для приложений выровнено, не чинить" }
         else if (u!="" && u==sdev)      { mk="·"; v="скрыто: uid 2000 видит st_dev как у соседа" }
+        else if (fl ~ /A/ && fl !~ /C/ && first[k]+0 >= 2000000000) {
+          mk="·"; v="id SUSFS: «Скрыть sus-маунты» убирает его из списка маунтов у всех приложений, а файлы модуля не видят только приложения с «Размонтировать модули»" }
+        else if (fl ~ /A/ && fl !~ /C/) { mk="?"; v="обычный id: маунт виден приложениям. Его сделал [" mod "], это не сбой KriSUSFS; что с ним делать и чего это стоит — в разделе [H], если строки ещё нет в списке kernel umount" }
         else if (u=="н/д" || u=="")     v="uid 2000 недоступен: вердикт по строкам выше"
-        else if (fl ~ /A/)              v="видно приложениям, для которых модули не размонтированы"
         else                            v="видно: st_dev не совпадает с чистым соседом"
         printf "  %s [%s] %s/ — файлов: %d,%s\n", mk, mod, dir, n[k], why
         printf "      backend=%s(%s) mount=%s mnt_id=%s ASB-kstat=%s uid2000-st_dev=%s\n", fs, srcmm, mp, first[k], ks, u
@@ -259,9 +271,8 @@ echo
 echo "  'A:backend=overlay/tmpfs' — файл виден не на erofs/разделе, а на оверлее модуля."
 echo "  'B:st_dev≠соседу'         — устройство не выровнено с чистым соседом (bind/overlay)."
 echo "  'C:mnt_id-утечка'         — mount файла есть в fdinfo, но его нет в mountinfo."
-echo "  Рычаг для A (overlay модуля): размонтирование модулей для приложений-детекторов"
-echo "  (профиль приложения в KernelSU) или sus_mount, если CLI susfs его умеет."
-echo "  Глобальное размонтирование выключит модуль и в лаунчере/SystemUI — по умолчанию не трогаем."
+echo "  Оверлей с id SUSFS (от 2000000000) прячет «Скрыть sus-маунты»; с обычным id его снимает только"
+echo "  список kernel umount, и лишь у приложений с «Размонтировать модули» и у изолированных процессов."
 sep
 
 # =============================================================================
@@ -381,24 +392,75 @@ MI1=${KL_MOUNTINFO1:-/proc/1/mountinfo}
 if [ ! -r "$MI1" ]; then
   echo "  не проверено: $MI1 не читается."
 else
-  awk '$1+0 >= 2000000000 || $4 ~ /^\/adb\// {
-      r=$4; o="неизвестен"
-      if (r ~ /^\/adb\/modules\/[^\/]+/) { split(r, a, "/"); o=a[4] }
+  # Корень /adb/<папка>/… вне /adb/modules: владелец — модуль с таким id или единственный включённый,
+  # чьи скрипты называют /data/adb/<папка>. Только чтение, не больше 600 скриптов до 512 КБ.
+  : > "$W/own"
+  awk '$4 ~ /^\/adb\/[A-Za-z0-9_.+-]+(\/|$)/ { split($4, a, "/"); if (a[3] !~ /^(modules|asb|krisusfs)$/ && !(a[3] in s)) { s[a[3]]; print a[3] } }' "$MI1" | head -n 20 > "$W/fold"
+  if [ -s "$W/fold" ]; then
+    for _md in "$MODS"/*/; do
+      [ -f "${_md}disable" ] || [ -f "${_md}remove" ] || [ "${_md%/krisusfs/}" != "$_md" ] && continue
+      find "${_md%/}" -maxdepth 2 -type f -name '*.sh' -size -1024 2>/dev/null
+    done | head -n 600 > "$W/scr"
+    while IFS= read -r _f; do
+      _o=""
+      if [ -d "$MODS/$_f" ] && [ ! -f "$MODS/$_f/disable" ] && [ ! -f "$MODS/$_f/remove" ]; then _o=$_f
+      else
+        _re=$(printf '%s\n' "$_f" | sed 's/[.+]/\\&/g')
+        _o=$(tr '\n' '\0' < "$W/scr" | xargs -0 grep -HE "/data/adb/$_re([^A-Za-z0-9_.+-]|\$)" /dev/null 2>/dev/null |
+          awk -v n="${#MODS}" '{ r=substr($0, n+2); m=r; sub(/\/.*/, "", m); sub(/^[^:]*:/, "", r)
+            if (r !~ /^[ \t]*#/ && !(m in s)) { s[m]; k++; o=m } } END { if (k == 1) print o }')
+      fi
+      [ -n "$_o" ] && printf '%s\t%s\n' "$_f" "$_o" >> "$W/own"
+    done < "$W/fold"
+  fi
+  awk -F '\t' -v OFS='\t' 'n==1 { own[$1]=$2; next }
+    { split($0, f, " "); r=f[4]; if (!(f[1]+0 >= 2000000000 || r ~ /^\/adb\//)) next
+      split(r, a, "/"); o="неизвестен"
+      if (r ~ /^\/adb\/modules\/[^\/]+/) o=a[4]
       else if (r ~ /^\/adb\/asb\//) o="AutoSystemBoost"
       else if (r ~ /^\/adb\/krisusfs\//) o="KriSUSFS"
-      print $5 "  владелец=" o "  root=" r "  id=" $1 "  dev=" $3 }' "$MI1" | sort -u > "$W/root_mounts"
-  head -n 40 "$W/root_mounts" | sed 's/^/  - /'
-  n=$(($(wc -l < "$W/root_mounts")))
-  [ "$n" -gt 40 ] && echo "  … и ещё $((n - 40))"
-  echo "  всего: $n"
+      else if (r ~ /^\/adb\// && (a[3] in own)) o=own[a[3]] " (по папке)"
+      print o, f[5], r, f[1], f[3] }' n=1 "$W/own" n=2 "$MI1" | sort -u > "$W/root_mounts"
+  # Одна строка на владельца и каталог. Каталоги, у которых общий родитель (папка на каждую страну,
+  # на каждый чип), сливаются в «родитель/*»; у владельца не больше шести строк и остаток числом.
+  awk -F '\t' '
+    function up(p) { sub(/\/\*$/, "", p); sub(/\/[^\/]*$/, "", p); return p }
+    { o=$1; if (!(o in no)) { no[o]=1; ow[++w]=o }
+      d=$2; sub(/\/[^\/]*$/, "", d); own[NR]=o; key[NR]=d; pt[NR]=$2; rest[NR]="root=" $3 "  id=" $4 "  dev=" $5; big[NR]=($4+0 >= 2000000000) }
+    END {
+      for (again=1; again;) {
+        again=0; split("", seen); split("", kids)
+        for (i=1; i<=NR; i++) { u=up(key[i]); if (u != "" && !((own[i], key[i]) in seen)) { seen[own[i], key[i]]; kids[own[i], u]++ } }
+        for (i=1; i<=NR; i++) { u=up(key[i]); if (u != "" && kids[own[i], u] >= 4) { key[i]=u "/*"; again=1 } }
+      }
+      # страна посреди пути (/a/XX/b): пока строк больше шести, самые глубокие каталоги поднимаются
+      for (j=1; j<=w; j++) for (;;) {
+        c=0; top=0; split("", seen)
+        for (i=1; i<=NR; i++) if (own[i] == ow[j] && !(key[i] in seen)) { seen[key[i]]; c++; z=split(key[i], a, "/"); if (up(key[i]) != "" && z > top) top=z }
+        if (c <= 6 || !top) break
+        for (i=1; i<=NR; i++) if (own[i] == ow[j] && up(key[i]) != "" && split(key[i], a, "/") == top) key[i]=up(key[i]) "/*"
+      }
+      for (i=1; i<=NR; i++) { k=own[i] SUBSEP key[i]; if (!(k in n)) { g[own[i], ++ng[own[i]]]=k; dir[k]=key[i]; one[k]=i }
+        n[k]++; s[k]+=big[i]; if (n[k] <= 3) ex[k]=ex[k] (n[k] > 1 ? ", " : "") pt[i] }
+      for (j=1; j<=w; j++) { o=ow[j]; more=0; gs=0
+        for (x=1; x<=ng[o]; x++) { k=g[o, x]
+          if (x > 6) { more+=n[k]; gs++; continue }
+          if (n[k] == 1) { print "  - " pt[one[k]] "  владелец=" o "  " rest[one[k]]; continue }
+          printf "  - %s/  владелец=%s  маунтов: %d (id SUSFS: %d, обычный: %d)\n      %s%s\n", dir[k], o, n[k], s[k], n[k]-s[k], ex[k], (n[k] > 3 ? " … (+" n[k]-3 ")" : "") }
+        if (more) print "  - … владелец=" o "  ещё маунтов: " more ", каталогов: " gs }
+    }' "$W/root_mounts"
+  echo "  всего: $(($(wc -l < "$W/root_mounts")))"
 fi
 echo "  Файлы, подменённые без маунта (NoMount, open_redirect), сюда не попадают."
 sep
 prog 7 99
-echo "'!' — стоит внимания, '·' и 'ok' — уже выровнено, чинить нечего, '-' — просто список."
-echo "Модуль, которому принадлежит находка, указан в [скобках]: '!' у чужого overlay"
-echo "не является автоматически ошибкой KriSUSFS и не требует глобального размонтирования."
-echo "Пришли этот вывод (kl_vfs.txt) — по нему сделаем точечную правку нужному модулю."
+} | tee "$W/rep"
+bad=$(grep -c '^  ! ' "$W/rep"); own=$(grep -c '^  ? ' "$W/rep")
+echo "Итого: '!' — $bad, '?' — $own."
+echo "'!' — стоит внимания. '·' и 'ok' — выровнено, чинить нечего. '-' — просто список."
+echo "Модуль, которому принадлежит находка, указан в [скобках]."
+[ "$own" = 0 ] || echo "'?' — оверлей этого модуля на виду: не сбой KriSUSFS, решать вам, совет с ценой в разделе [H]."
+[ "$bad" = 0 ] || echo "Пришлите этот вывод (kl_vfs.txt): по нему можно сделать точечную правку нужному модулю."
 sep
 
 # =============================================================================
@@ -407,7 +469,7 @@ sep
 case "$0" in */*) HERE=${0%/*} ;; *) HERE=. ;; esac
 ADVICE=$HERE/list_advice.sh
 if [ -f "$ADVICE" ]; then
-  KL_HOME=$HERE/..; KL_MODLIVE=$MODLIVE
+  KL_HOME=$HERE/..; KL_MODLIVE=$MODLIVE; KL_OVL=$W/ovl; KL_OWN=$W/own
   . "$ADVICE"
 else
   echo "[H] Рекомендации: не проверено, рядом нет list_advice.sh."

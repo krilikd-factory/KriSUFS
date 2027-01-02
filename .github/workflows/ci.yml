@@ -75,6 +75,12 @@ jobs:
       - name: Recommendations for the Lists page, every rule and its silent case
         run: sh tests/list_advice.sh
 
+      - name: Probe marks
+        run: sh tests/probe_marks.sh
+
+      - name: WebUI lists and strings
+        run: node tests/webui_lists.js
+
       - name: The WebUI checks the recommendations and enters a line once
         run: node tests/webui_recs.js
 

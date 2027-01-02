@@ -10,13 +10,18 @@
 #                      Made anew, the file is visible again.
 #   add_sus_path_loop  the same mark, set again at every app start; the path may appear later.
 #   add_sus_map        hides the mapping of a real file from /proc/self/maps.
-#   kernel umount      unmounts a mount point, for apps with "Umount modules" on.
+#   kernel umount      unmounts a mount point, in apps with "Umount modules" on and isolated processes.
+# The first three act in the same processes only: sus_path, sus_path_loop and sus_map ask for the mark
+# TIF_PROC_UMOUNTED, which the kernel sets on a process the main Zygote starts for an app with
+# "Umount modules" on, or as an isolated one (fs/susfs.c, KernelSU hook/setuid_hook.c).
 #   uid filter         getpriority() gives no answer about the package; works with cfg_hide_tool_uids.
 #   keep visible       an exception from the automatic hiding of /data/local/tmp and /sdcard.
 #
 # KL_RECS=1 adds a block for the WebUI after the text. Tab-separated, the value is last:
 #   @@KL-REC 1 <lines> <left out> <1 when a part could not be checked>
 #   <add|del|move|sw> <loop|path|map|umount|uid|keep> <reason> <detail> <value>
+#   info - <reason> <module> <mount point>   something to know, with nothing to enter
+#   have - have <count> <place>              what the module hides by itself, for "nothing to enter"
 #   @@KL-REC end
 # del removes the line, move takes it from "path" to "loop", sw names a switch of the Ward page that is
 # off. The WebUI translates <reason> by key (r_<reason> in app.js).
@@ -43,7 +48,7 @@ TAB=$(printf '\t')
 D=${W:+$W/advice}; [ -n "$D" ] || D=$(mktemp -d 2>/dev/null) || D=$R/data/local/tmp/.kl_vfs_h.$$
 mkdir -p "$D" 2>/dev/null || { echo "[H] Рекомендации: не проверено, нет временной папки."; exit 0; }
 trap 'rm -rf "$D"' EXIT
-: >"$D/rec"; : >"$D/paths"; : >"$D/mounted"
+: >"$D/rec"; : >"$D/paths"; : >"$D/mounted"; : >"$D/info"; : >"$D/have"
 
 # Names a detector asks for on /sdcard that no built-in rule covers. SD_OWN are everyday names: they
 # can be the user's own, so they are only offered.
@@ -77,6 +82,11 @@ rec() {   # <weight 1-99> <act> <field> <reason> <detail> <value>
   _rd=$(printf '%s' "$5" | tr -d '\000-\037\177')
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "${_rd:--}" "$6" >>"$D/rec"
 }
+info() {   # <reason> <detail> <value>
+  clean "$3" || return 0
+  _in=$(printf 'info\t-\t%s\t%s\t%s' "$1" "$(printf '%s' "$2" | tr -d '\000-\037\177')" "$3")
+  grep -qxF -e "$_in" "$D/info" || printf '%s\n' "$_in" >>"$D/info"
+}
 norm() {   # <path> -> N: one spelling for /sdcard, no slash at the end
   N=$1
   while :; do case "$N" in ?*/) N=${N%/} ;; *) break ;; esac; done
@@ -86,7 +96,7 @@ norm() {   # <path> -> N: one spelling for /sdcard, no slash at the end
   esac
 }
 # The lists, without comments and CR.
-list() { sed -e 's/\r$//' -e '/^#/d' -e '/^[[:space:]]*$/d' "$PERSIST/$1.txt" 2>/dev/null; }
+list() { sed -e 's/\r$//' -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' "$PERSIST/$1.txt" 2>/dev/null; }
 list custom_sus_path_loop >"$D/loop"; list custom_sus_path >"$D/path"; list custom_sus_map >"$D/map"
 list custom_kernel_umount >"$D/umount"; list custom_uid_filter >"$D/uid"; list custom_keep_visible >"$D/keep"
 while IFS= read -r _l; do norm "$_l"; printf '%s\n' "$N"; done <<X >"$D/paths"
@@ -220,11 +230,18 @@ fi
 # own mounts are in the kernel's umount list. What is left is a bind of a module with an ordinary id.
 # ASB, KriZygisk and KRINTEGRITY look after their mounts themselves.
 mi_ok=0; [ -r "$MI1" ] && mi_ok=1
+# The same command in KernelSU, KernelSU-Next and SukiSU: "Value: 1" and "Status: enabled", or "Feature
+# 'kernel_umount' is not supported by kernel". Anything else says nothing and changes nothing here.
+um=$("$KSUD" feature get kernel_umount 2>/dev/null | awk 'tolower($0) ~ /not supported/ { print "none"; exit }
+  { sub(/\r$/, "") } tolower($1) == "value:" && $2 ~ /^[0-9]+$/ { print ($2+0 ? "on" : "off"); exit }')
 um_on=1; on cfg_kernel_umount || um_on=0
 if _o=$(feature_owner kernel_umount); then
   um_on=1   # the owner chooses who unmounts; off means it does it without the kernel, and the list is idle
-  "$KSUD" feature get kernel_umount 2>/dev/null | grep -qiE '^(value: *0|status: *(disabled|not))' && um_on=0
+  [ "$um" != off ] || um_on=0
 fi
+[ "$um" != none ] || um_on=0
+# SukiSU can print the kernel's list, the others answer with an error: then it stays empty.
+"$KSUD" umount list 2>/dev/null | awk -F '\t' '$1 ~ /^\// { print $1 }' >"$D/kum"
 if [ "$mi_ok" = 1 ]; then
   awk '{print $5}' "$MI1" | sort -u >"$D/mounted"
   if ! on cfg_hide_sus_mounts; then
@@ -232,20 +249,44 @@ if [ "$mi_ok" = 1 ]; then
   fi
   # Where no mount has a SUSFS id at all, an ordinary one says nothing about a file mounted from its
   # usual place in the module: that is the manager's own mount, and it is in the umount list.
-  awk '$1+0 >= 2000000000 { big=1; next }
-    $4 ~ /^\/adb\/modules\/[^\/]+\// && $4 !~ /\/\/deleted$/ && !($5 in s) {
-      s[$5]; split($4, a, "/"); b="/adb/modules/" a[4]
-      n++; id[n]=a[4]; mp[n]=$5; own[n]=($4 == b $5 || $4 == b "/system" $5) }
-    END { for (i=1; i<=n; i++) if (big || !own[i]) print id[i] "\t" mp[i] }' "$MI1" >"$D/um"
-  while IFS="$TAB" read -r _m _p; do
+  # A bind from /adb/<folder> counts when the probe found the one module that folder belongs to.
+  # More than three of one module go to the end, one folder per country or not: they must not fill the list.
+  [ -r "${KL_OWN:-}" ] && cat "$KL_OWN" >"$D/own" || : >"$D/own"
+  awk 'n==1 { split($0, a, "\t"); O[a[1]]=a[2]; next }
+    $1+0 >= 2000000000 { big=1; next }
+    $4 ~ /^\/adb\/[^\/]+\// && $4 !~ /\/\/deleted$/ && !($5 in s) {
+      split($4, a, "/"); m=(a[3] == "modules") ? a[4] : O[a[3]]; if (m == "") next
+      s[$5]; b="/adb/modules/" a[4]; k++; id[k]=m; mp[k]=$5; own[k]=($4 == b $5 || $4 == b "/system" $5) }
+    END { for (i=1; i<=k; i++) if (big || !own[i]) print id[i] "\t" mp[i] "\t" (++c[id[i]] > 3 ? 24 : 70) }' \
+    n=1 "$D/own" n=2 "$MI1" >"$D/um"
+  while IFS="$TAB" read -r _m _p _w; do
     case "$_m" in krizygisk|zygisksu|krintegrity|krisusfs|AutoSystemBoost) continue ;; esac
     [ -f "$MODULES_DIR/$_m/disable" ] || [ -f "$MODULES_DIR/$_m/remove" ] && continue
     case "$_p" in *\\*|/data/adb|/data/adb/*|/proc/*|/sys/*|/dev/*|/debug_ramdisk*|"$SD"*) continue ;; /*/*) ;; *) continue ;; esac
-    grep -qxF -e "$_p" "$D/umount" && continue
+    grep -qxF -e "$_p" "$D/umount" "$D/kum" && continue
     if susfs_supports add_sus_mount; then sw 72 cfg_hide_module_mounts "$_p"; continue; fi
-    if [ "$um_on" = 1 ]; then rec 70 add umount umount "$_m" "$_p"
-    elif [ -z "$_o" ]; then sw 72 cfg_kernel_umount "$_p"; fi
+    # resource overlays mounted one by one: the apps open them, same advice as for the whole directory
+    case "$_p" in */overlay/*) _w=ov_idle; [ "$um_on" = 1 ] && _w=ov_rro; info $_w "$_m" "${_p%%/overlay/*}/overlay"; continue ;; esac
+    if [ "$um_on" = 1 ]; then rec "$_w" add umount umount "$_m" "$_p"
+    elif [ -z "$_o" ] && [ "$um" != none ]; then sw 72 cfg_kernel_umount "$_p"; fi
   done <"$D/um"
+
+  # An overlay of a module with an ordinary id: hiding sus mounts does not cover it, so every app sees
+  # the mount. Only the kernel umount list takes it away, in apps with "Umount modules" on, together with
+  # the files the module puts there. That is the user's choice, so it is never offered as a plain fix.
+  # A directory of resource overlays is opened by the apps themselves: there the advice is to leave it.
+  if [ -n "${KL_OVL:-}" ] && [ -f "$KL_OVL" ]; then cat "$KL_OVL"
+  else awk '$1+0 < 2000000000 && / - overlay / && match($0, /\/data\/adb\/modules\/[^\/:, ]+/) { print $5 "\t" substr($0, RSTART+18, RLENGTH-18) }' "$MI1"
+  fi | awk -F '\t' '!($1 in m) { o[++n]=$1; m[$1]=$2; next } index(", " m[$1] ", ", ", " $2 ", ") == 0 { m[$1]=m[$1] ", " $2 }
+    END { for (i=1; i<=n; i++) print o[i] "\t" m[o[i]] }' >"$D/ovl"
+  while IFS="$TAB" read -r _p _m; do
+    case "$_m" in krizygisk|zygisksu|krintegrity|krisusfs|AutoSystemBoost) continue ;; esac
+    awk -v p="$_p" '$5 == p && $1+0 < 2000000000 { f=1 } END { exit !f }' "$MI1" || continue
+    grep -qxF -e "$_p" "$D/umount" "$D/kum" && continue
+    case "$_p" in *\\*|/data/*|/proc/*|/sys/*|/dev/*) continue ;; /*/*) _w=1 ;; /?*) _w=0 ;; *) continue ;; esac
+    if [ "$um_on$_w" != 11 ]; then info ov_idle "$_m" "$_p"; continue; fi
+    case "$_p/" in */overlay/*) info ov_rro "$_m" "$_p" ;; *) rec 44 add umount umount_ov "$_m" "$_p" ;; esac
+  done <"$D/ovl"
 fi
 
 # ---- what is in the lists already --------------------------------------------------------------------
@@ -322,18 +363,43 @@ while IFS= read -r _l; do
   if seen keep "$_n"; then rec 25 del keep dup "$(same keep "$_l")" "$_l"; continue; fi
   _b=${_n##*/}
   case "$_b" in *[!*?]*) ;; *'*'*) rec 92 del keep wide - "$_l"; continue ;; esac
-  for _f in $SD_SDCARD $SD_RECOVERY $SD_TRACES; do printf '%s\n' "$SD/$_f"; done >"$D/marks"
-  for _f in $TMP_TRACES; do printf '%s\n' "/data/local/tmp/$_f"; done >>"$D/marks"
+  # only names the module would hide without this line: for the others the line changes nothing
+  {
+    on cfg_hide_sdcard && for _f in $SD_SDCARD; do printf '%s\n' "$SD/$_f"; done
+    on cfg_hide_recovery && for _f in $SD_RECOVERY; do printf '%s\n' "$SD/$_f"; done
+    on cfg_hide_tmp && for _f in $TMP_TRACES; do printf '%s\n' "/data/local/tmp/$_f"; done
+  } >"$D/marks"
   while IFS= read -r _f; do
     # shellcheck disable=SC2254 # a pattern on purpose, as in kept_visible()
     case "$_f" in $_n) there "$_f" && ! listed "$_f" && { rec 58 del keep keep "$_f" "$_l"; break; } ;; esac
   done <"$D/marks"
 done <"$D/keep"
 
+# ---- what the module hides by itself: said when there is nothing to enter ------------------------------
+have() { [ "$2" -gt 0 ] && printf 'have\t-\thave\t%s\t%s\n' "$2" "$1" >>"$D/have"; }   # <place> <count>
+count() { _n=0; for _f in "$@"; do there "$_f" && auto "$_f" && _n=$((_n + 1)); done; }
+if [ "$can_path" = 1 ]; then
+  on cfg_hide_data_adb && have /data/adb 1
+  _n=0; for _f in "$R"/data/local/tmp/*; do [ -e "$_f" ] && auto "${_f#"$R"}" && _n=$((_n + 1)); done; have /data/local/tmp "$_n"
+  count $TOOL_TRACES; have /data "$_n"
+  if [ "$sd_ready" = 1 ]; then
+    set --; for _f in $SD_SDCARD $SD_RECOVERY; do set -- "$@" "$SD/$_f"; done
+    for _f in "$R$SD"/Android/*; do set -- "$@" "${_f#"$R"}"; done
+    count "$@"; have /sdcard "$_n"
+  fi
+fi
+if [ "$can_map" = 1 ] && on cfg_hide_zygisk_maps; then
+  _n=0; for _f in "$MODULES_DIR"/*/zygisk/*.so; do [ -f "$_f" ] && _n=$((_n + 1)); done; have /proc/self/maps "$_n"
+fi
+if on cfg_hide_tool_uids && ! on cfg_uid_filter && susfs_supports set_priority_uid_filter; then
+  have getpriority "$(grep -cE '^(builtin|listed) ' "$D/tools")"
+fi
+
 # ---- the strongest first, each once, no more than _la_max -----------------------------------------------
 awk -F '\t' -v OFS='\t' '
   { k = ($2 == "sw") ? $2 FS $6 : $2 FS $3 FS $6; if (k in s) next; s[k]; w=$1+0; n[w]++; l[w, n[w]]=$2 OFS $3 OFS $4 OFS $5 OFS $6 }
   END { for (w=99; w>0; w--) for (i=1; i<=n[w]; i++) print l[w, i] }' "$D/rec" >"$D/all"
+head -n 3 "$D/info" >"$D/info3"
 all=$(($(wc -l <"$D/all"))); head -n "$_la_max" "$D/all" >"$D/top"; top=$(($(wc -l <"$D/top")))
 
 field() {
@@ -358,7 +424,10 @@ why() {   # <reason> <detail>: the Russian r_* texts of app.js
     rootbin) W="Классическое место su и busybox: его проверяют почти все детекторы root. Самим утилитам скрытие не мешает." ;;
     tmp_dot) W="На стоке папка /data/local/tmp пуста. Имена с точки автоматическое скрытие пропускает, а этот файл лежит здесь больше суток." ;;
     map) W="Файл модуля $2 отображён в память приложений: путь /data/adb виден в /proc/self/maps." ;;
-    umount) W="Живой маунт модуля $2 с обычным id: строка видна в mountinfo. Действует только на приложения с включённым «Размонтировать модули»." ;;
+    umount) W="Живой маунт модуля $2 с обычным id: строка видна в mountinfo. Действует только на приложения с включённым «Размонтировать модули»: файлы модуля там тоже пропадут." ;;
+    umount_ov) W="Оверлей модуля $2 с обычным id: приложения его видят, и это не сбой KriSUSFS. Вносите, только если он мешает: во всех приложениях с «Размонтировать модули» файлы модуля пропадут, остальные увидят маунт как раньше." ;;
+    ov_rro) W="Оверлей модуля $2 с темой или ресурсами виден приложениям. Это не сбой KriSUSFS, лучше оставить как есть: эти файлы открывают сами приложения. Строка в kernel umount уберёт его во всех приложениях с «Размонтировать модули», но тема там пропадёт, а ресурсы могут сломаться." ;;
+    ov_idle) W="Оверлей модуля $2 виден приложениям, и это не сбой KriSUSFS. Строка в kernel umount здесь не поможет: размонтирование ядром выключено или это целый раздел. Убрать его может только сам модуль: его настройки или отключение." ;;
     uid_run) W="Root-утилита работает сейчас и отвечает на getpriority, а встроенный список её не знает." ;;
     uid_inst) W="Root-утилита установлена, встроенный список её не знает: запущенная, она выдаст себя через getpriority." ;;
     volatile) W="add_sus_path срабатывает один раз при загрузке, когда /sdcard ещё закрыта, и теряется, если файл создан заново. Здесь нужен add_sus_path_loop." ;;
@@ -385,7 +454,7 @@ part=0; [ "$sd_ready$can_path$can_map$mi_ok" = 1111 ] && [ -r "$PL" ] || part=1
 if [ "$all" = 0 ] && [ "$part" = 1 ]; then
   echo "  вносить нечего из того, что удалось проверить."
 elif [ "$all" = 0 ]; then
-  echo "  вносить нечего: модуль уже скрывает всё, что нашла проверка, лишних строк в списках нет."
+  echo "  вносить нечего: то, что нашла проверка, модуль уже скрывает сам, лишних строк в списках нет."
 else
   while IFS="$TAB" read -r _a _fl _c _d _v; do
     field "$_fl"; why "$_c" "$_d"
@@ -399,11 +468,18 @@ else
     printf '      %s\n' "$W"
   done <"$D/top"
   [ "$all" -gt "$top" ] && echo "  … и ещё $((all - top)), слабее этих."
-  echo "  После правки: «Сохранить списки» и перезагрузка. Пути и карты SUSFS скрывает только от"
-  echo "  приложений, для которых root-менеджер размонтирует модули."
+  echo "  После правки: «Сохранить списки» и перезагрузка."
 fi
+if [ "$all" = 0 ] && [ -s "$D/have" ]; then
+  echo "  Скрывает сам (мест): $(awk -F '\t' '{ printf "%s%s — %s", (NR > 1 ? ", " : ""), $5, $4 }' "$D/have")"
+fi
+while IFS="$TAB" read -r _a _fl _c _d _v; do
+  why "$_c" "$_d"; printf '  i к сведению: %s\n      %s\n' "$_v" "$W"
+done <"$D/info3"
+echo "  Пути и карты SUSFS скрывает только в приложениях, у которых в root-менеджере включено"
+echo "  «Размонтировать модули», и в изолированных процессах. Включайте его тем, кто ищет root."
 if [ "${KL_RECS:-}" = 1 ]; then
-  echo "@@KL-REC 1 $top $((all - top)) $part"; cat "$D/top"; echo "@@KL-REC end"
+  echo "@@KL-REC 1 $top $((all - top)) $part"; cat "$D/top" "$D/info3" "$D/have"; echo "@@KL-REC end"
 fi
 )
 fi

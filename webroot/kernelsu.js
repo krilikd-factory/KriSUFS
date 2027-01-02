@@ -4,8 +4,11 @@
 // exec itself returns undefined), with a Promise, or with the result right away (an object, or
 // the output as a string). A command is sent once: no answer within 30 s resolves as
 // {code: 124, stderr: "timeout"} and a late answer is dropped. Only a bridge whose exec()
-// refuses three arguments (it throws, so nothing ran) is asked again with the command alone.
+// refuses three arguments (it throws, so nothing ran) is asked again with the command alone. A
+// harmless "true" tells whether it does: a bridge that takes three arguments may have run the
+// command before its error, and then the error is the answer.
 let callbackCounter = 0;
+let execTakesThree = false;
 const EXEC_TIMEOUT_MS = 30000;
 
 function getBridge() {
@@ -55,7 +58,21 @@ function callExec(bridge, command, options) {
     let result;
     try {
       result = bridge.exec(command, JSON.stringify(options || {}), name);
+      execTakesThree = true;
     } catch (error) {
+      if (!execTakesThree) {
+        const probe = name + "_probe";
+        window[probe] = () => {};
+        setTimeout(() => { delete window[probe]; }, EXEC_TIMEOUT_MS);
+        try {
+          bridge.exec("true", "{}", probe);
+          execTakesThree = true;
+        } catch (_) {}
+      }
+      if (execTakesThree) {
+        finish(reject, error);
+        return;
+      }
       try {
         result = bridge.exec(command);
       } catch (fallbackError) {
@@ -76,8 +93,9 @@ function callExec(bridge, command, options) {
 // Where the manager has spawn(), commands go through it and the page stays alive. They still start
 // in the order they were asked; only one that runs longer than SPAWN_HOLD_MS lets the next one
 // start. Lines are joined with \x1f into one piece, and the exit code comes back on a line of its
-// own. The first use asks spawn() for a harmless echo: without a right answer, or if it throws
-// later, exec() is used as before.
+// own. The first use asks spawn() for a harmless echo: without a right answer exec() is used as
+// before. If spawn() fails after that, the command may have run: it ends as an error, is not sent a
+// second time, and the commands after it go through exec().
 const SPAWN_RC = "@@kri-rc:";
 const SPAWN_HOLD_MS = 3000;
 const SPAWN_TAIL_MS = 5000;
@@ -155,8 +173,7 @@ function runCommand(bridge, command, options) {
     return callSpawn(bridge, command, 0).then((r) => {
       if (r && !r.refused) return r;
       spawnReady = Promise.resolve(false);
-      // Refused: nothing ran. No exit mark: it may have run, so it is not sent a second time.
-      return r ? callExec(bridge, command, options) : { code: 1, stdout: "", stderr: "no exit mark" };
+      return { code: 1, stdout: "", stderr: "no exit mark" };
     });
   });
   if (typeof bridge.spawn !== "function") return run();

@@ -88,7 +88,7 @@ _load "${PERSIST}/custom_sus_path.txt"      sus_path
 _load "${PERSIST}/custom_sus_path_loop.txt" sus_path_loop
 _load "${PERSIST}/custom_sus_map.txt"       sus_map
 _load "${PERSIST}/custom_kernel_umount.txt" kernel_umount
-[ -s "${PERSIST}/custom_kernel_umount.txt" ] && /data/adb/ksud kernel notify-module-mounted 2>/dev/null
+grep -q '^[^# ]' "${PERSIST}/custom_kernel_umount.txt" 2>/dev/null && /data/adb/ksud kernel notify-module-mounted 2>/dev/null
 
 # ---- hide the stack's own zygisk libraries from /proc/self/maps --------------
 [ "${cfg_hide_zygisk_maps}" = "1" ] && hide_zygisk_maps

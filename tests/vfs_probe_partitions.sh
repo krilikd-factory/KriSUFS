@@ -12,7 +12,7 @@ grep -F 'my_heytap my_manifest' "$P" >/dev/null \
   || fail "secondary ColorOS partition row is missing"
 grep -F 'Honeypot findings under /my_product cannot be attributed' "$P" >/dev/null \
   || fail "the OEM-index regression note is missing"
-grep -F "не является автоматически ошибкой KriSUSFS" "$P" >/dev/null \
+grep -F "не сбой KriSUSFS" "$P" >/dev/null \
   || fail "third-party warning attribution is unclear"
 
 # This change is diagnostic-only: it must not start mounting, unmounting or kstat writes.

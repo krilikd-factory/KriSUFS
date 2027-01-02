@@ -12,7 +12,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/BASE-SUSFS_·_KernelSU-16a34a?style=for-the-badge" alt="Built on SUSFS + KernelSU">
-  <img src="https://img.shields.io/badge/POSTURE-UMOUNT_OFF_·_SURGICAL-0f766e?style=for-the-badge" alt="Lightest hiding posture">
+  <img src="https://img.shields.io/badge/POSTURE-SURGICAL_SUSFS-0f766e?style=for-the-badge" alt="Lightest hiding posture">
   <img src="https://img.shields.io/badge/WEBUI-15_LANGUAGES_·_AMOLED_%2F_GLASS-f59e0b?style=for-the-badge" alt="WebUI">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0-334155?style=for-the-badge" alt="GPL-3.0">
 </p>
@@ -46,20 +46,20 @@ KriSUSFS is the **mount/trace-hiding** companion of the KRILIKD stack. The five 
 A **minimal, clean** SUSFS control module. The same job as larger SUSFS managers, trimmed to the toggles that actually move the needle, around three principles:
 
 - 🧼 **Maximum hygiene.** Scrubs the `..5.u.S` marker and KernelSU‑manager dirs off `/sdcard`, hides `/data/local/tmp` and stray `/sdcard/Android` folders, hides the adb socket. Idempotent scripts, fresh logs each boot, clean uninstall.
-- 🪶 **Light on the system.** No polling, no busy loops — event‑driven inotify and one‑shot setup. Tuned for KernelSU **"Umount modules" OFF** (no per‑app umount storm; modules stay functional) + surgical SUSFS hiding.
+- 🪶 **Light on the system.** No polling, no busy loops — event‑driven inotify and one‑shot setup. Hiding is surgical, through SUSFS; whom it covers is set per app in the root manager, see [which apps need "Umount modules"](#umount-modules).
 - 🧩 **Part of the KRILIKD stack.** Complements the KRILIKD kernels, KriZygisk, KRINTEGRITY and AutoSystemBoost. Disables competing SUSFS modules on install.
 
 ## 🎛️ WebUI
 
 <p align="center"><img src="docs/assets/webui-en.jpg" alt="KriSUSFS WebUI: Status, Ward, Fine tuning and Lists, sample data" width="100%"></p>
 
-The all‑seeing eye, in the house visual language (emerald + AMOLED): a dark and a light theme, each with a Liquid Glass variant, 15 languages, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only VFS probe on‑device and lets you copy the report or save it to `Download`. Besides the standard partitions, it indexes ColorOS/OxygenOS OEM partitions (`my_product` and others), so a warning is attributed to the module that owns the finding rather than automatically to KriSUSFS. It also lists the live mounts made by root with their owner (AutoSystemBoost, a module, KriSUSFS), which catches a bind whose file lives outside any module folder; files replaced without a mount are not in that list. The check ends with **recommendations for this phone**: which line to enter on the Lists page, in which field and why, or which switch is off instead; also needless lines in the lists (repeated, gone from the phone, in the wrong field). A button puts the line into its field, and nothing is written until you press "Save lists". When there is nothing to add, it says so. Every setting carries a mark that says when it takes effect: at once or after a reboot. You never *need* it — defaults are set to work on install.
+The all‑seeing eye, in the house visual language (emerald + AMOLED): a dark and a light theme, each with a Liquid Glass variant, 15 languages, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only VFS probe on‑device and lets you copy the report or save it to `Download`. Besides the standard partitions, it indexes ColorOS/OxygenOS OEM partitions (`my_product` and others), so a warning is attributed to the module that owns the finding rather than automatically to KriSUSFS. It also lists the live mounts made by root with their owner (AutoSystemBoost, a module, KriSUSFS), which catches a bind whose file lives outside any module folder; many mounts of one owner are one line with a count. An overlay of another module that apps can see is marked `?`, your choice, not a fault of KriSUSFS, and the advice names the price of taking it away; files replaced without a mount are not in that list. The check ends with **recommendations for this phone**: which line to enter on the Lists page, in which field and why, or which switch is off instead; also needless lines in the lists (repeated, gone from the phone, in the wrong field). A button puts the line into its field, and nothing is written until you press "Save lists". When there is nothing to add, it says so and shows what is hidden already. Comments (`#`) in the lists stay, and unsaved lines survive a reload of the page data or another language. Every setting carries a mark that says when it takes effect: at once or after a reboot. You never *need* it — defaults are set to work on install.
 
 ## 🛡️ What it does (defaults)
 
 | Area | Covered |
 |------|---------|
-| Mounts | kernel umount of module mounts · hide sus mounts from non‑root procs · `add_sus_mount` line‑suppression of the stack's own binds (capability‑aware) |
+| Mounts | kernel umount of module mounts · hide sus mounts from the mount lists of every process outside root · `add_sus_mount` line‑suppression of the stack's own binds (capability‑aware) |
 | Paths | sus‑path / sus‑path‑loop hiding · `/data/adb` · `/data/local/tmp` (at boot, then new entries via inotify), with the owner, mode and inode of a stock folder · non‑standard `/sdcard/Android` · adb socket |
 | Maps | auto `sus_map` for the stack's zygisk `.so` so `/proc/self/maps` scanners don't see them · optional `sus_map` of genuine framework‑RRO idmaps (`cfg_hide_overlay_idmap`, on) so Native Detector's "Found Injection" clears · optional `sus_map` of the stack's own dex/oat/vdex/art payloads (`cfg_hide_dex_maps`, off; defensive, needs `add_sus_map`) |
 | Kernel | `su_compat` · `selinux_hide` · AVC‑log spoof (native `avc_spoof` + susfs fallback) · uname spoof (KMI‑consistent, cached) |
@@ -69,7 +69,25 @@ The all‑seeing eye, in the house visual language (emerald + AMOLED): a dark an
 | Hygiene | remove `..5.u.S` + KSU‑manager dirs from `/sdcard` (kept clean via inotify) |
 | Properties | verified‑boot / security‑patch spoof — *delegated to KRINTEGRITY when present* |
 
-Custom `add_sus_path` / `add_sus_map` / `kernel umount` lists live in `/data/adb/krisusfs` and are editable from the WebUI. The kernel umount list acts only on apps that have "Umount modules" on in the root manager, and on isolated processes; with the switch off (the default posture above) it leaves every other app alone. Two more lists there: `custom_uid_filter.txt` (extra packages for the `getpriority()` filter) and `custom_keep_visible.txt` (exceptions from the automatic hiding in `/data/local/tmp` and on `/sdcard`: full paths, `*` and `?` allowed, empty by default; what is listed there is visible to detectors too, and the WebUI warns about a pattern that ends in `/*`).
+Custom `add_sus_path` / `add_sus_map` / `kernel umount` lists live in `/data/adb/krisusfs` and are editable from the WebUI. The kernel umount list acts only on apps that have "Umount modules" on in the root manager, and on isolated processes. Two more lists there: `custom_uid_filter.txt` (extra packages for the `getpriority()` filter) and `custom_keep_visible.txt` (exceptions from the automatic hiding in `/data/local/tmp` and on `/sdcard`: full paths, `*` and `?` allowed, empty by default; what is listed there is visible to detectors too, and the WebUI warns about a pattern that ends in `/*`).
+
+<a id="umount-modules"></a>
+### Which apps need "Umount modules"
+
+The switch is in the profile of an app in the root manager. SUSFS does most of its hiding only in processes the kernel has marked for it: apps with this switch on (not the manager, not an app that was granted root) and isolated processes started by the main Zygote. The mark does not depend on the kernel umount switch. Read in the sources of SUSFS 2.x and KernelSU:
+
+| What | Acts on |
+|------|---------|
+| `add_sus_path`, `add_sus_path_loop`, `add_sus_map`, the default mode of `open_redirect` | marked apps only |
+| sus mounts (`hide_sus_mnts_for_non_su_procs`) | the lines in `/proc/…/mounts`, `mountinfo`, `mountstats`: every process outside root. The files under such a mount, `statfs` and the id in `fdinfo`: marked processes only, an unmarked app still opens the file of the module |
+| `add_sus_kstat`, the `getpriority()` filter, `selinux_hide` | every app |
+| uname, bootconfig / cmdline | every process |
+| kernel umount (the feature and the list) | apps with the switch on and isolated processes, children of the main Zygote; the list is one for all of them |
+
+- **On** for apps that look for root: banks, payments, protected games, detectors. With it off, hidden paths and maps are visible to them.
+- **Off** for apps that need the files of a module: the launcher and System UI, apps a module changes, apps that should show a theme, a font or a sound mod.
+- **The price:** at the start of such an app the module mounts are taken away from it, so files the modules put there are replaced by the stock ones. Every other app keeps them.
+- A mount made by another module can have an ordinary id. Hiding sus mounts does not cover it: every app sees the line, and only a kernel umount entry removes it, with the price above.
 
 ## 🔁 Install and forget
 
@@ -100,7 +118,7 @@ Only runs that were recorded; nothing is claimed that was not observed.
 
 | Device | Firmware | Root | SUSFS | Date | Result |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| OnePlus (ColorOS) | Android 17, GKI android16‑6.12 | KernelSU‑Next 3.4.2 | v2.4.0 (GKI) | 2026‑12‑26 | sus‑path / sus‑map / uname / AVC hiding verified; KernelSU "Umount modules" OFF, modules stayed functional. Full mount‑**line** hiding needs the device's susfs CLI to expose `add_sus_mount` — on a CLI without it, `cfg_hide_module_mounts` is a safe no‑op and the module mount line stays visible (clearing it is a kernel‑CLI matter, see [CHANGELOG](CHANGELOG.md)). |
+| OnePlus (ColorOS) | Android 17, GKI android16‑6.12 | KernelSU‑Next 3.4.2 | v2.4.0 (GKI) | 2026‑12‑26 | sus‑path / sus‑map / uname / AVC hiding verified; tested with KernelSU "Umount modules" OFF, modules stayed functional (a record of that run, not a recommendation). Full mount‑**line** hiding needs the device's susfs CLI to expose `add_sus_mount` — on a CLI without it, `cfg_hide_module_mounts` is a safe no‑op and the module mount line stays visible (clearing it is a kernel‑CLI matter, see [CHANGELOG](CHANGELOG.md)). |
 
 A report from another phone is welcome in [Issues](https://github.com/krilikd-factory/KriSUSFS/issues/new/choose).
 

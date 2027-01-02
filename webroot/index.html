@@ -183,7 +183,9 @@
           <div class="field"><label>kernel umount</label><textarea class="area" id="ta-umount" spellcheck="false"></textarea><p class="note" data-i18n="n_umount">Действует только на приложения, у которых в root-менеджере включено «Размонтировать модули», и на изолированные процессы.</p></div>
           <div class="field"><label data-i18n="f_uid">UID root-утилит: пакеты</label><textarea class="area" id="ta-uid" spellcheck="false" placeholder="com.example.tool"></textarea><p class="note" data-i18n="n_uid">По одному пакету в строке, в дополнение к встроенному списку. Работает вместе с «Скрыть UID root-утилит»: прячет от getpriority, но не сам пакет.</p></div>
           <div class="field"><label data-i18n="f_keep">Оставить видимыми</label><textarea class="area" id="ta-keep" spellcheck="false" placeholder="/sdcard/MT2"></textarea><p class="note" data-i18n="n_keep">Исключения из автоматического скрытия в /data/local/tmp и на /sdcard: полный путь, можно * и ?. Всё, что здесь указано, увидят и детекторы.</p><p class="note warn" id="keep-warn" role="status" data-i18n="w_keep" hidden>Слишком широкий шаблон: /* в конце отключает скрытие всей папки, а одиночная * не действует.</p></div>
+          <p class="note warn" id="lists-unsaved" role="status" data-i18n="unsaved" hidden>Есть несохранённые изменения.</p>
           <button class="btn kui-button primary" id="btn-lists-save"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span class="spin"></span><span data-i18n="b_save_lists">Сохранить списки</span></button>
+          <button class="btn kui-button ghost" id="btn-lists-revert" hidden><span data-i18n="b_revert">Отменить изменения</span></button>
         </div>
       </div>
 

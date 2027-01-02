@@ -46,7 +46,7 @@
   и свои списки не затрагиваются. WebUI предупреждает о шаблоне, который кончается на `/*`.
   `tests/keep_visible.sh`.
 - **Проверка: раздел [G] — живые маунты, сделанные root, с владельцем** (AutoSystemBoost, модуль,
-  KriSUSFS), не больше 40 строк и итог. Только чтение; файлы, подменённые без маунта, туда не
+  KriSUSFS) и итог. Только чтение; файлы, подменённые без маунта, туда не
   попадают. `tests/root_mounts.sh`.
 - **Проверка заканчивается личными рекомендациями для страницы «Списки»** (раздел [H],
   `diagnostics/list_advice.sh`): какую строку внести, в какое поле и почему, по тому, что найдено именно
@@ -65,6 +65,25 @@
   `tests/patch_date.sh`.
 - WebUI и README: список kernel umount действует только на приложения с включённым
   «Размонтировать модули» и на изолированные процессы.
+- **Проверка: маунты одного модуля больше не занимают весь раздел [G].** Они собраны по владельцу и
+  каталогу: счёт и до трёх примеров, виден каждый владелец. Владелец папки `/data/adb/<папка>` находится,
+  если её называют скрипты ровно одного включённого модуля. `tests/root_mounts.sh`.
+- **Оверлей другого модуля с обычным id — метка `?`, а не `!`:** это не сбой KriSUSFS. Совет осторожный
+  и с ценой: строка в kernel umount уберёт и файлы модуля во всех приложениях с «Размонтировать модули»;
+  темы и ресурсы лучше не трогать, и отдельные бинды в папке `overlay` тоже. В «Внести всё» он не входит. Итог отчёта и счёт в WebUI совпадают.
+  `tests/probe_marks.sh`.
+- Если вносить нечего, показано, что уже скрыто и на какие приложения это действует.
+- Исправлено: ответ `ksud feature get kernel_umount` читается в настоящем формате KernelSU,
+  KernelSU-Next и SukiSU, включая «is not supported by kernel»; незнакомый ответ ничего не меняет.
+  В `krilikd_ab.sh` значение всегда выходило «1».
+- Исправлено: строка «Оставить видимыми» с именем, которое модуль сам не скрывает, не считается ошибкой.
+- **Исправлено в WebUI, «Списки»:** обновление и смена языка больше не стирают несохранённые строки,
+  изменённые поля и вкладка помечены, есть «Отменить изменения»; сохранение оставляет комментарии `#`
+  и сообщает, если записать не удалось: прежний файл при этом остаётся целым. `tests/webui_lists.js`.
+- WebUI: переведены все надписи «Проверки» и остальные пропуски в 13 языках.
+- **README, config.sh и отчёт `krilikd_ab.sh`: «Размонтировать модули» больше не советуем держать выключенным для всех.** По
+  исходникам SUSFS пути и карты скрываются только там, где оно включено. Таблица «что на кого
+  действует», кому включать и чего это стоит, есть в README.
 - На телефоне эти изменения ещё не проверялись; тесты выполнены на хосте.
 
 ### English
@@ -90,7 +109,7 @@
   stays off and replaces this one when turned on.
 - `custom_keep_visible.txt` (empty by default): exceptions from the automatic `/data/local/tmp` and
   `/sdcard` hiding, at boot and for new files; the WebUI warns about a pattern ending in `/*`.
-- Diagnostics: section [G] lists live mounts made by root with their owner, capped at 40 lines.
+- Diagnostics: section [G] lists live mounts made by root with their owner.
 - **The check ends with recommendations for the Lists page of this phone** (section [H],
   `diagnostics/list_advice.sh`): the line, its field and the reason, from what was found there: traces of
   root tools on `/sdcard`, in `/data/local` and dot-files in `/data/local/tmp`, root tools the built-in
@@ -104,6 +123,21 @@
 - Fixed: a malformed security patch date on the 1st-4th of August and September under ash.
 - WebUI and README: the kernel umount list acts only on apps with "Umount modules" on and on
   isolated processes.
+- Diagnostics [G]: mounts of one owner are grouped by directory with a count and up to three examples;
+  every owner is shown. A folder under `/data/adb` is given to the only enabled module whose scripts name it.
+- Diagnostics: an overlay of another module with an ordinary mount id is marked `?`, your choice, not `!`.
+  The advice states the price: a kernel umount line takes the files of the module away in every app with
+  "Umount modules" on; themes and resources are best left alone, single binds in an `overlay` folder too. The report and the WebUI count the same.
+- Nothing to enter: the check now shows what is hidden already and for which apps.
+- Fixed: the answer of `ksud feature get kernel_umount` is read as KernelSU, KernelSU-Next and SukiSU
+  print it, "not supported by kernel" included; `krilikd_ab.sh` always showed 1.
+- Fixed: a keep-visible line for a name the module does not hide by itself is no longer called a mistake.
+- Fixed in the WebUI lists: a reload or another language no longer drops unsaved lines, changed fields and
+  the tab are marked, "Discard changes" is there; saving keeps `#` comments and reports a failed write, which
+  leaves the old file whole.
+- WebUI: the missing strings of 13 languages, the whole Diagnostics page among them.
+- README, config.sh and the `krilikd_ab.sh` report no longer advise "Umount modules" OFF for everything: by the SUSFS sources paths
+  and maps are hidden only where it is on. The README has a table of what acts on whom and the price.
 - Not yet tested on a phone; the tests ran on a host.
 
 ## V4

@@ -17,8 +17,18 @@ echo "${VERBS-add_sus_path add_sus_path_loop add_sus_map set_priority_uid_filter
 X
 cat >"$B/ksud" <<'X'
 #!/bin/sh
-[ "$1 $2" = "feature get" ] || echo "WRITE ksud $*" >>"$CALLS"
-echo "Value: ${UMVAL-1}"
+case "$1 $2" in
+"feature get") # as userspace/ksud/src/feature.rs of KernelSU, KernelSU-Next and SukiSU prints it
+	case "${UMVAL-1}" in
+	none) echo "Feature '$3' is not supported by kernel" ;;
+	odd) echo "kernel_umount => maybe"; exit 1 ;;
+	*) echo "Feature: $3 (1)"; echo "Description: Kernel Umount - 0 disabled, 1 enabled"; echo "Value: ${UMVAL-1}"
+		[ "${UMVAL-1}" = 0 ] && echo "Status: disabled" || echo "Status: enabled" ;;
+	esac ;;
+"umount list") [ -n "${KUM:-}" ] || { echo "error: unrecognized subcommand 'umount'" >&2; exit 2; }
+	printf 'Mount Point\tFlags\n----------\t-----\n%s\t2\n' "$KUM" ;;
+*) echo "WRITE ksud $*" >>"$CALLS" ;;
+esac
 X
 printf '#!/bin/sh\nexec busybox ash "$@"\n' >"$B/ash"; chmod +x "$B"/*
 export CALLS="$T/calls"; : >"$CALLS"
@@ -49,13 +59,14 @@ run() {   # the lists are P/*.txt, switches in $cfg
 	for _c in $cfg; do sed -i "s/^${_c%=*}=.*/$_c/" "$P/config.sh"; done
 	find "$R" "$P" "$M" | sort >"$F/before"
 	PATH="$B:$PATH" KL_RECS=${WEB-1} KL_HOME="$ROOT" KL_PERSIST="$P" KL_SUSFS="$B/susfs" KL_KSUD="$B/ksud" KL_MODULES="$M" \
-		KRISUSFS_ROOT="$R" KL_PROC="$F/proc" KL_MOUNTINFO1="$F/mi" KL_MODLIVE="$F/live" "$S" "$A" >"$T/out" 2>"$T/err" || fail "exit code"
+		KRISUSFS_ROOT="$R" KL_PROC="$F/proc" KL_MOUNTINFO1="$F/mi" KL_MODLIVE="$F/live" KL_OVL="${OVL-$F/ovl}" KL_OWN="$F/own" "$S" "$A" >"$T/out" 2>"$T/err" || fail "exit code"
 	[ -s "$T/err" ] && { cat "$T/err" >&2; fail "errors on stderr"; }
 	find "$R" "$P" "$M" | sort | cmp -s - "$F/before" || fail "a file appeared or went away"
 	[ -s "$CALLS" ] && fail "something was written: $(cat "$CALLS")"
-	sed -n '/^@@KL-REC 1/,/^@@KL-REC end/p' "$T/out" | sed '1d;$d' >"$T/recs"
+	sed -n '/^@@KL-REC 1/,/^@@KL-REC end/p' "$T/out" | sed '1d;$d' >"$T/block"
+	grep -vE '^(info|have)' "$T/block" >"$T/recs" || :
 }
-has() { printf '%s\t%s\t%s\t%s\t%s\n' "$@" >"$T/want"; grep -qxF -e "$(cat "$T/want")" "$T/recs" || fail "no line: $*"; }
+has() { printf '%s\t%s\t%s\t%s\t%s\n' "$@" >"$T/want"; grep -qxF -e "$(cat "$T/want")" "$T/block" || fail "no line: $*"; }
 only() { [ "$(wc -l <"$T/recs")" -eq "$1" ] || fail "$1 lines expected"; }
 none() { only 0; grep -q 'вносить нечего' "$T/out" || fail "nothing to add is not said"; }
 SD=/storage/emulated/0
@@ -71,6 +82,9 @@ for S in ${*:-dash mksh ash}; do
 	[ "$S" = ash ] || command -v "$S" >/dev/null 2>&1 || continue
 
 	fresh clean; run; none
+	has have - have 1 /data/adb; has have - have 1 /data/local/tmp; has have - have 3 /sdcard; has have - have 1 getpriority
+	grep -q 'Скрывает сам (мест): /data/adb — 1, /data/local/tmp — 1, /sdcard — 3, getpriority — 1$' "$T/out" || fail "what is hidden already is not said"
+	grep -q 'включено$' "$T/out" || fail "where hiding acts is not said"
 	fresh 'clean with working lists'
 	: >"$SDC/mine"; mkdir -p "$R/data/adb/modules/demo/lib"; : >"$R/data/adb/modules/demo/lib/a.so"
 	echo "$SD/mine" >"$P/custom_sus_path_loop.txt"; echo com.example.chat >"$P/custom_uid_filter.txt"
@@ -82,7 +96,7 @@ for S in ${*:-dash mksh ash}; do
 	: >"$R/data/local/xbin/su"; : >"$R/data/local/bin/mytool"
 	echo /sdcard/xzr.hkf/ >"$P/custom_sus_path_loop.txt"; echo /sdcard/NP >"$P/custom_keep_visible.txt"
 	run; has add loop rootbin - /data/local/xbin/su; has add loop sd - $SD/.OShin; has add loop sd_own - $SD/Download/advanced
-	has del keep keep $SD/NP /sdcard/NP; only 4
+	only 3   # the module does not hide NP by itself: the line is the user's decision, not a mistake
 	head -n 1 "$T/recs" | grep -q rootbin || fail "the strongest is not first"
 	VERBS=add_sus_mount; export VERBS; run; unset VERBS; if grep -q "^add" "$T/recs"; then fail "advice the CLI cannot do"; fi
 	grep -q 'CLI SUSFS не отвечает' "$T/out" || fail "a CLI without the commands is not said"
@@ -144,10 +158,43 @@ for S in ${*:-dash mksh ash}; do
 	grep -q 'Действует только на приложения с включённым «Размонтировать модули»' "$T/out" || fail "the limit of kernel umount is not said"
 	cfg=cfg_kernel_umount=0; run; has sw - sw /system/etc/x.conf cfg_kernel_umount; only 1
 	mkdir "$M/krizygisk"; echo managedFeatures=kernel_umount >"$M/krizygisk/module.prop"; run; has add umount umount demo /system/etc/x.conf
-	UMVAL=0; export UMVAL; run; unset UMVAL; none   # KriZygisk unmounts without the kernel: the list is idle
+	for v in 2 odd; do UMVAL=$v; export UMVAL; run; has add umount umount demo /system/etc/x.conf; done   # unknown output changes nothing
+	UMVAL=none; run; none; UMVAL=0; run; unset UMVAL; none   # KriZygisk unmounts without the kernel: the list is idle
 	VERBS='add_sus_path_loop add_sus_map add_sus_mount'; export VERBS; run; none; cfg=cfg_hide_module_mounts=0; run
 	unset VERBS; has sw - sw /system/etc/x.conf cfg_hide_module_mounts; only 1
 	cfg=cfg_hide_module_mounts=1; echo /system/etc/x.conf >"$P/custom_kernel_umount.txt"; run; none
+	: >"$P/custom_kernel_umount.txt"; VERBS='add_sus_path_loop add_sus_map'; KUM=/system/etc/x.conf; export VERBS KUM; run; unset VERBS KUM; none   # SukiSU has it in the list
+	rm -r "$M/krizygisk"; cfg=cfg_kernel_umount=0; UMVAL=none; export UMVAL; run; unset UMVAL; none   # no such feature: the switch is no advice
+
+	fresh 'many binds of one module'; printf 'demofold\tdemo\n' >"$F/own"
+	i=0; while [ $i -lt 30 ]; do echo "7$i 40 254:44 /adb/demofold/c$i /my_product/etc/c$i ro - f2fs /dev/block/dm-44 rw" >>"$F/mi"; i=$((i + 1)); done
+	echo '799 40 254:44 /adb/other/z /my_product/etc/z ro - f2fs /dev/block/dm-44 rw' >>"$F/mi"; mkdir "$SDC/NP"; echo relative >"$P/custom_sus_map.txt"
+	run; has add umount umount demo /my_product/etc/c0; only 12; has del map noop - relative; grep -q '^@@KL-REC 1 12 20 0$' "$T/out" || fail "count"
+
+	# a folder of its own for every country is still one module
+	fresh 'one bind per country'; i=0; while [ $i -lt 30 ]; do echo "7$i 40 254:44 /adb/modules/demo/r/$i /my_region/c$i/etc/list.xml ro - f2fs /dev/block/dm-44 rw" >>"$F/mi"; i=$((i + 1)); done
+	echo relative >"$P/custom_sus_map.txt"; printf '  # a note\n\t# another\n' >"$P/custom_uid_filter.txt"; cp "$P/custom_uid_filter.txt" "$P/custom_kernel_umount.txt"
+	run; has del map noop - relative; only 12; [ "$(sed -n 4p "$T/recs" | cut -f 1)" = del ] || fail "one module takes the top of the list"
+	if grep -q note "$T/block"; then fail "a comment is taken for a line"; fi
+	# resource overlays mounted one by one are not offered for unmounting
+	fresh 'RRO binds'; for i in 1 2 3 4; do echo "8$i 40 254:44 /adb/modules/demo/system/product/overlay/O$i.apk /product/overlay/O$i.apk ro - f2fs /dev/block/dm-44 rw" >>"$F/mi"; done
+	run; none; has info - ov_rro demo /product/overlay; [ "$(grep -c '^info' "$T/block")" = 1 ] || fail "one note expected"
+	cfg=cfg_kernel_umount=0; run; none; has info - ov_idle demo /product/overlay
+
+	# overlay with an ordinary id: price and effect, never a plain fix
+	ov='71 35 0:60 / /product/overlay ro - overlay KSU ro,lowerdir=/data/adb/modules/demotheme/system/product/overlay:/product/overlay'
+	fresh 'overlay of a theme'; echo "$ov" >>"$F/mi"; printf '/product/overlay\tdemotheme\n' >"$F/ovl"
+	run; none; has info - ov_rro demotheme /product/overlay; grep -q 'не сбой KriSUSFS, лучше оставить' "$T/out" || fail "no careful advice"
+	OVL=''; run; none; has info - ov_rro demotheme /product/overlay; unset OVL   # alone, from mountinfo
+	KUM=/product/overlay; export KUM; run; unset KUM; if grep -q ov_ "$T/block"; then fail "advice for a mount the kernel unmounts already"; fi
+	UMVAL=0; export UMVAL; run; has info - ov_rro demotheme /product/overlay
+	mkdir -p "$M/krizygisk"; echo managedFeatures=kernel_umount >"$M/krizygisk/module.prop"; run; has info - ov_idle demotheme /product/overlay; none
+	UMVAL=1; run; has info - ov_rro demotheme /product/overlay; unset UMVAL
+	fresh 'other overlays'
+	echo '72 35 0:61 / /system/etc ro - overlay KSU ro' >>"$F/mi"; echo '73 35 0:62 / /vendor ro - overlay KSU ro' >>"$F/mi"; echo '2000000400 35 0:63 / /odm/etc ro - overlay KSU ro' >>"$F/mi"
+	printf '/system/etc\tdemo\n/system/etc\tsecond\n/vendor\tdemo\n/odm/etc\tdemo\n/gone/x\tdemo\n' >"$F/ovl"; run
+	has add umount umount_ov 'demo, second' /system/etc; has info - ov_idle demo /vendor; only 1; [ "$(grep -c '^info' "$T/block")" = 1 ] || fail "one note expected"
+
 	# no SUSFS id anywhere: a mount from the usual place is the manager's own, from elsewhere it is not
 	bare 'umount without SUSFS ids'; echo "$late" >>"$F/mi"; run; none
 	echo '619 40 254:44 /adb/modules/demo/work/y /system/etc/y ro - f2fs /dev/block/dm-44 rw' >>"$F/mi"; run; has add umount umount demo /system/etc/y; only 1
@@ -177,6 +224,10 @@ for S in ${*:-dash mksh ash}; do
 	printf '%s\n' '/data/local/tmp/*' '/sdcard/?*' '*' /data/adb/x '/sdcard/MT*' /sdcard/Android/other >"$P/custom_keep_visible.txt"
 	run; has del keep wide - '/data/local/tmp/*'; has del keep wide - '/sdcard/?*'; has del keep noop - '*'; has del keep noop - /data/adb/x
 	has del keep keep $SD/MT2 '/sdcard/MT*'; only 5
+	cfg=cfg_hide_sdcard=0; run; if grep -q 'keep	keep' "$T/recs"; then fail "the line is blamed for a switch that is off"; fi
+	fresh 'keep visible, names not hidden by the module'; mkdir "$SDC/NP" "$SDC/xinhao"; : >"$R/data/local/tmp/resetprop"
+	printf '%s\n' /sdcard/NP '/sdcard/xin*' >"$P/custom_keep_visible.txt"; run; none
+	echo '/data/local/tmp/reset*' >>"$P/custom_keep_visible.txt"; run; has del keep keep /data/local/tmp/resetprop '/data/local/tmp/reset*'; only 1
 
 	bare 'names nobody should enter'; nl=$(printf 'a\nb')
 	for f in ".q'uote" ".$nl" ".tab${TAB}x" ".end "; do : >"$R/data/local/tmp/$f"; touch -d '3 days ago' "$R/data/local/tmp/$f"; done; run; none

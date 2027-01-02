@@ -2,17 +2,17 @@
 # 1 = on, 0 = off. Keep it lean: these are the toggles that actually move the
 # needle for KernelSU + SUSFS root hiding. shellcheck shell=sh disable=SC2034
 #
-# DESIGN — best lightness<->hiding ratio:
-#   KriSUSFS is tuned for KernelSU "Umount modules" = OFF (the lightest setting:
-#   no per-app umount storm on every app launch, modules stay functional). It
-#   hides SURGICALLY through SUSFS instead — near-zero runtime cost. Keep the
-#   KSU manager's "Umount modules" OFF and "Kernel umount" ON; KriSUSFS does the
-#   rest. (Complete module-MOUNT hiding under umount-OFF uses susfs add_sus_mount
-#   when the installed susfs CLI exposes it — see cfg_hide_module_mounts.)
+# DESIGN: surgical hiding through SUSFS, near-zero runtime cost.
+#   Whom it covers is set per app in the root manager ("Umount modules"). Hidden paths and maps
+#   (sus_path, sus_path_loop, sus_map) act only in apps with that switch ON and in isolated processes.
+#   ON for apps that look for root (banks, payments, protected games); the price: module mounts are
+#   taken away there, so such an app sees stock files. OFF for apps that need the files of a module
+#   (launcher, System UI, apps a module changes, themes, fonts). Hiding sus mounts from the mount
+#   lists, uname, boot parameters, SELinux and the getpriority() filter do not depend on it.
 
 # ---- core hiding (on by default) -------------------------------------------
 cfg_su_compat=1              # ksud: userspace su compatibility
-cfg_kernel_umount=1         # ksud: kernel-side umount (isolated procs + opted-in apps)
+cfg_kernel_umount=1         # ksud: kernel-side umount (isolated procs + apps with "Umount modules" on)
                             #   (left to KriZygisk when it is enabled: it owns this feature)
 cfg_selinux_hide=1          # ksud: hide KernelSU's SELinux modifications
 cfg_hide_sus_mounts=1       # susfs: hide sus mounts from non-root processes

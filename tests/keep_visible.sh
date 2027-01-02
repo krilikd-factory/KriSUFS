@@ -66,7 +66,7 @@ if command -v node >/dev/null 2>&1; then
 		if (!m) { console.error("no keepWarn regex"); process.exit(1); }
 		const re = eval(m[1]);
 		const warn = ["*", "/data/local/tmp/*", "/sdcard/*/", "/sdcard/**", "/sdcard/?*", "/sdcard/MT2\n/data/local/tmp/* "];
-		const ok = ["", "/data/local/tmp/keep-*", "/sdcard/MT2", "/sdcard/MT?", "# comment"];
+		const ok = ["", "/data/local/tmp/keep-*", "/sdcard/MT2", "/sdcard/MT?", "# comment", "# /sdcard/*\n/sdcard/MT2"];
 		for (const w of warn) if (!re.test(w)) { console.error("no warning for " + JSON.stringify(w)); process.exit(1); }
 		for (const o of ok) if (re.test(o)) { console.error("warning for " + JSON.stringify(o)); process.exit(1); }
 	' "$ROOT/webroot/app.js" || fail "the broad-pattern warning"

@@ -194,7 +194,7 @@ wait_sdcard() {   # <sdcard dir>; 0 when <dir>/Android exists
 	[ -e "${_ws_sd}/Android" ]
 }
 
-# --- module & map hiding (lightest path: surgical SUSFS, no per-app umount) ---
+# --- module & map hiding (surgical SUSFS; sus_map acts in apps with "Umount modules" on) ---
 # Hide the stack's own zygisk libraries from /proc/self/maps scanners.
 # Best-effort: sus_map keys on the file's dev+inode, so it covers payloads mapped
 # directly from modules/*/zygisk/*.so. It cannot catch libs loaded via memfd/anon
@@ -265,10 +265,9 @@ oplusex_false_positive_note() {
 # Hide the stack's own module/bind mounts (and, optionally, the ColorOS oplusex
 # overlays) from app-visible /proc/self/mountinfo WITHOUT unmounting them — pure
 # cosmetic line-suppression, so the mount stays live and files stay accessible.
-# This is the clean primitive for the "Umount modules = OFF" (lightest) setup;
-# it needs susfs add_sus_mount. If the installed CLI lacks it, this is a safe
-# no-op (we never sus_path an OEM file — that breaks it and does not clear the
-# mountinfo line).
+# This covers apps with "Umount modules" off too; it needs susfs add_sus_mount.
+# If the installed CLI lacks it, this is a safe no-op (we never sus_path an OEM
+# file: that breaks it and does not clear the mountinfo line).
 #
 # On "Inconsistent Mount" (Native Detector): the detector reads /proc/self/mountinfo and flags any
 # child record whose parent-id (field 2) names a mount-id (field 1) that is MISSING from the app's

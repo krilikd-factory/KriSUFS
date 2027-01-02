@@ -110,7 +110,7 @@ capture() { # $1 этап
     echo "susfs: $(/data/adb/ksu/bin/susfs show version 2>/dev/null) ($(/data/adb/ksu/bin/susfs show variant 2>/dev/null)), фич: $(/data/adb/ksu/bin/susfs show enabled_features 2>/dev/null | wc -l)"
     echo "add_sus_mount в CLI: $({ /data/adb/ksu/bin/susfs; /data/adb/ksu/bin/susfs --help; } 2>&1 | grep -q add_sus_mount && echo есть || echo нет)"
     echo "oplusex overlays в mountinfo (штатный OnePlus false-positive, см. «Как читать»): $(awk '$5 ~ /\/oplusex\//{n++} END{print n+0}' /proc/self/mountinfo 2>/dev/null)"
-    echo "kernel_umount(feature): $(/data/adb/ksud feature get kernel_umount 2>/dev/null | grep -oE 'ENABLED|DISABLED|[01]' | head -n 1)"
+    echo "kernel_umount(feature): $(/data/adb/ksud feature get kernel_umount 2>/dev/null | sed -n -e 's/^Value: *//p' -e 's/.*not supported.*/нет в ядре/p' | head -n 1)"
     echo "выключено на этапе: $(tr '\n' ' ' < "$S/off" 2>/dev/null)"
     for f in monitor_mode kernel_hiding.status launch.status modules.status; do [ -s "$W/$f" ] && { echo "[$f]"; head -n 20 "$W/$f"; }; done
   } > "$c/state" 2>/dev/null
@@ -175,7 +175,8 @@ report() {
     echo "• «Пропадает, если убрать модуль» = этот модуль САМ создаёт этот след/детект → его настройку стоит менять."
     echo "• «Появляется, если убрать модуль» = модуль это скрывал, он ПОМОГАЕТ → оставить включённым."
     echo "• Если строка-детект есть и в base, и во всех этапах — её причина НЕ в этих модулях (ядро/ROM/прошивка)."
-    echo "• Лёгкость↔скрытие: держите KSU «Размонтировать модули» ВЫКЛ (легче всего); KriSUSFS скрывает хирургически."
+    echo "• «Размонтировать модули» в профиле приложения: ВКЛ тем, кто ищет root (пути и карты SUSFS скрывает только"
+    echo "  там), ВЫКЛ тем, кому нужны файлы модулей (лаунчер, SystemUI, темы): при ВКЛ они видят стоковые файлы."
     echo "• «Inconsistent Mount» = детектор нашёл в /proc/self/mountinfo ребёнка, чей parent-id ссылается"
     echo "  на mount, которого в видимом приложению списке НЕТ (скрыли родителя — дети осиротели). Значит"
     echo "  ЛИШНЕЕ скрытие само создаёт этот детект: прячь только свои mount'ы, не трогай чужого родителя."

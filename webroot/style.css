@@ -214,6 +214,8 @@ html[data-theme="light"] .hero-verdict{color:color-mix(in srgb,var(--tone) 78%,v
 .recs>*{flex:0 0 auto}
 .recs .btn{min-height:40px;padding:8px 14px;font-size:13px}
 .rec-none{font-size:13.5px;color:var(--good)}
+.rec-have{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rec-have b{margin-left:6px;color:var(--accent-text)}
 .rec-g h3{margin:0;padding-bottom:5px;border-bottom:1px solid var(--hair);font-size:12px;font-weight:700;color:var(--accent-text)}
 .rec{display:flex;align-items:center;gap:12px;padding:9px 0}
 .rec+.rec{border-top:1px solid var(--line-soft)}
@@ -263,6 +265,9 @@ html[data-theme="light"] .hero-verdict{color:color-mix(in srgb,var(--tone) 78%,v
 }
 .input::placeholder,.area::placeholder{color:var(--faint);opacity:1}
 .area{min-height:120px;resize:vertical;white-space:pre;overflow-wrap:normal;line-height:1.6}
+/* changed on the page, not in the file yet */
+.field.unsaved :is(.input,.area){border-color:var(--warn)}
+.tabbar .unsaved .tab-ico::after{content:"";position:absolute;top:4px;right:14px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
 .input:focus,.area:focus{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
 
 /* ---------- log, message, duotone tab icons ---------- */
