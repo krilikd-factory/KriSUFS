@@ -110,7 +110,7 @@ stack_hma_target_handoff() {
 # Which enabled module declares a KernelSU feature as its own (managedFeatures in its
 # module.prop)? Prints the module id, fails when nobody does.
 feature_owner() {   # <feature>
-	for _fo in $(grep -lE "^managedFeatures=(.*[^a-z_])?$1([^a-z_]|\$)" "${MODULES_DIR}"/*/module.prop 2>/dev/null); do
+	for _fo in $(grep -lE "^managedFeatures=(.*[^a-z0-9_])?$1([^a-z0-9_]|\$)" "${MODULES_DIR}"/*/module.prop 2>/dev/null); do
 		_fo=${_fo%/module.prop}
 		[ -f "${_fo}/disable" ] || [ -f "${_fo}/remove" ] || { echo "${_fo##*/}"; return 0; }
 	done

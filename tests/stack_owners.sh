@@ -32,7 +32,7 @@ late_stage() { : > "$T/calls"; sh "$M/krisusfs/late.sh"; }
 called() { grep -qxF -- "$1" "$T/calls"; }
 
 # ---- kernel_umount belongs to the module that declares it ----
-module krisusfs; module other su_compat,kernel_umount_extra
+module krisusfs; module other su_compat,kernel_umount_extra,kernel_umount2,2kernel_umount
 set_cfg cfg_kernel_umount 0
 boot_completed
 called 'ksud feature set kernel_umount 0' || fail "without an owner the switch is not applied"
