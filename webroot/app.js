@@ -283,6 +283,7 @@
       "(. /data/adb/modules/krisusfs/utils.sh; echo \"@umown=$(feature_owner kernel_umount)\"; " +
       "asb_enabled && echo @asb=AutoSystemBoost) 2>/dev/null";
     out(probe).then(function (txt) { renderState(parseAt(txt)); });
+    loadStack();
 
     out("grep -v '^#' " + PERSIST + "/custom_sus_path_loop.txt 2>/dev/null").then(function (x) { $("ta-loop").value = x; });
     out("grep -v '^#' " + PERSIST + "/custom_sus_path.txt 2>/dev/null").then(function (x) { $("ta-path").value = x; });
@@ -290,6 +291,13 @@
     out("grep -v '^#' " + PERSIST + "/custom_kernel_umount.txt 2>/dev/null").then(function (x) { $("ta-umount").value = x; });
     out("grep -m1 '^version=' /data/adb/modules/krisusfs/module.prop 2>/dev/null | cut -d= -f2").then(function (v) {
       $("ab-ver").textContent = v || "—"; $("brand-ver").textContent = t("brand_sub");
+    });
+  }
+
+  // The neighbours of this module (krilikd_stack.sh); without an answer the card stays hidden.
+  function loadStack() {
+    out("sh /data/adb/modules/krisusfs/krilikd_stack.sh 2>/dev/null").then(function (txt) {
+      window.KrilikdStack.paint($("stack-card"), $("stack-body"), txt, lang);
     });
   }
 

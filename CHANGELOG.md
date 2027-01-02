@@ -12,7 +12,12 @@
 - `tests/remove_markers_events.sh` проверяет unrelated/manager/marker/boot-сценарии, все целевые
   имена и невозможность выхода удаления за пределы временного каталога.
 
+### Добавлено
+- На вкладке «Статус» появилась карточка «KRILIKD FACTORY»: какие части стека установлены, их версии,
+  состояние и конфликты. Соседние модули не обязательны.
+
 ### English
+- The Status tab shows the KRILIKD FACTORY stack: installed parts, versions, states and conflicts.
 - Unrelated inotify events no longer trigger a full marker sweep. Boot behaviour and every
   supported manager/marker target are preserved, with no polling worker added.
 

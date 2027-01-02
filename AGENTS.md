@@ -17,6 +17,8 @@ SUSFS через её userspace-CLI. Отвечай владельцу по-ру
 - `CREDITS.md`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSE` — атрибуция.
 
 ## Проверки перед пушем
+- Контракт стека: `sh tests/stack_reader.sh`; `krilikd_stack.sh` и `webroot/krilikd_stack.js` —
+  копии эталона из KRILIKD-KERNEL `docs/stack`: правь сначала эталон, потом копии (CI `krilikd-stack.yml`).
 - Шелл: `for f in $(git ls-files '*.sh'); do sh -n "$f" || echo "FAIL $f"; done`.
 - Кто чем владеет в стеке: `sh tests/stack_owners.sh`.
 - WebUI (если есть JS): `node --check webroot/*.js 2>/dev/null`.

@@ -27,6 +27,9 @@ jobs:
       - name: Settings owned by other modules of the stack
         run: sh tests/stack_owners.sh
 
+      - name: The stack reader names the same owners as the boot scripts
+        run: sh tests/stack_reader.sh
+
       - name: Execute bits of the scripts inotifyd runs
         run: sh tests/exec_bits.sh
 
@@ -73,7 +76,7 @@ jobs:
       - name: JS syntax (node --check)
         run: |
           set -eu
-          for f in webroot/app.js webroot/kernelsu.js; do
+          for f in webroot/app.js webroot/kernelsu.js webroot/krilikd_stack.js; do
             [ -f "$f" ] && node --check "$f"
           done
 
