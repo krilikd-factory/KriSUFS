@@ -441,12 +441,29 @@ kept_visible() {   # <path>
 TOOL_PKGS="me.weishu.kernelsu com.rifsxd.ksunext com.sukisu.ultra com.sukisu.nova com.resukisu.resukisu
 com.resukisu.resukisu.dev org.frknkrc44.hma_oss com.termux ru.maximoff.apktool bin.mt.plus bin.mt.plus.canary
 com.speedsoftware.rootexplorer scorpion.ksuwebui.sn io.github.a13e300.ksuwebui"
+# Packages HMA-OSS itself found to be root tools: it hides them, so their live UID must not stay.
+# Its detector, ROM and accessibility sets are left out: those hold ordinary and system apps.
+# grep -o, not sed: the file is one long line, and captured groups make it quadratic on Android.
+hma_tool_pkgs() {
+	_hr="${KRISUSFS_ROOT:-}/data"
+	[ -d "${_hr}/adb/modules/hma_oss_zygisk" ] && [ ! -e "${_hr}/adb/modules/hma_oss_zygisk/disable" ] || return 0
+	# After an HMA update the file is being collected again at boot; KRINTEGRITY keeps the last one.
+	_hf="${_hr}/adb/krintegrity/hma_preset_cache.json"
+	for _hc in "${_hr}"/misc/hide_my_applist*/preset_cache_v2.json; do
+		tr -d '\r\n' <"${_hc}" 2>/dev/null | grep -qE '"root_apps"[[:space:]]*:[[:space:]]*\[[^]]*\]' && _hf=${_hc}
+	done
+	[ -r "${_hf}" ] || return 0
+	tr -d '\r\n' <"${_hf}" |
+		grep -oE '"(root_apps|xposed|sus_apps|shizuku_dhizuku)"[[:space:]]*:[[:space:]]*\[[^]]*\]' |
+		sed 's/^[^[]*//' | grep -oE '"[A-Za-z0-9_.]+"' | tr -d '"'
+	return 0
+}
 hide_tool_uids() {
 	_ul="${KRISUSFS_ROOT:-}/data/system/packages.list"
 	[ -r "${_ul}" ] || return 0
 	susfs_supports set_priority_uid_filter || { ksufs_log "tool-uids: susfs CLI has no set_priority_uid_filter -> skipped"; return 0; }
 	# shellcheck disable=SC2086 # one name per line
-	_pk=$({ printf '%s\n' ${TOOL_PKGS}; sed 's/\r$//' "${PERSIST}/custom_uid_filter.txt" 2>/dev/null; } |
+	_pk=$({ printf '%s\n' ${TOOL_PKGS}; hma_tool_pkgs; sed 's/\r$//' "${PERSIST}/custom_uid_filter.txt" 2>/dev/null; } |
 		awk 'NR==FNR { if ($1 ~ /^[A-Za-z0-9_.]+$/) w[$1]; next }
 			(($1 in w) || $1 ~ /^(com\.termux|bin\.mt\.|org\.lsposed)/) && $2%100000 >= 10000 && $2%100000 <= 19999 {
 				p = p (p ? "," : "") $1 }

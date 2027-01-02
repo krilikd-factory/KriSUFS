@@ -185,7 +185,7 @@ grep -H '^Uid:' "$PROC"/[0-9]*/status 2>/dev/null | sed "s#^$PROC/\([0-9]*\)/sta
   awk '$2>=10000 && $2<=19999 {print $1, $2}' >"$D/procs"
 # "tool uid": every installed root tool, known to the module or not; those processes are left out of maps
 { echo $TOOL_PKGS $MORE_PKGS | tr ' ' '\n'; } >"$D/known"
-echo $TOOL_PKGS | tr ' ' '\n' >"$D/builtin"
+{ echo $TOOL_PKGS | tr ' ' '\n'; hma_tool_pkgs; } >"$D/builtin"   # what hide_tool_uids() takes by itself
 : >"$D/tools"
 [ -r "$PL" ] && awk -v re="$TOOL_RE" -v b="$D/builtin" -v u="$D/uid" -v p="$D/procs" '
   BEGIN { while ((getline x < b) > 0) B[x]; while ((getline x < u) > 0) { split(x, a, /[ \t]+/); U[a[1]] }

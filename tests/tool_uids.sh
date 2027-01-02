@@ -29,6 +29,8 @@ com.termux.api 10702 0 /data/user/0/com.termux.api default 3003
 org.lsposed.manager 10710 0 /data/user/0/org.lsposed.manager default 3003
 bin.mtx.reader 10711 0 /data/user/0/bin.mtx.reader default 3003
 org.example.tool 10720 0 /data/user/0/org.example.tool default 3003
+org.example.rooted 10721 0 /data/user/0/org.example.rooted default 3003
+org.example.detector 10722 0 /data/user/0/org.example.detector default 3003
 L
 printf 'org.example.tool\r\n# com.android.launcher3\nnot a;package\n' >"$T/p/custom_uid_filter.txt"
 run() { : >"$CALLS"; PATH="$B:$PATH" "$S" -c '
@@ -44,6 +46,20 @@ for S in dash mksh ash; do
 	command -v "$S" >/dev/null 2>&1 || [ -x "$B/$S" ] || continue
 	[ "$S" = ash ] && { command -v busybox >/dev/null 2>&1 || continue; }
 	run hide_tool_uids; one "set_priority_uid_filter $TOOLS" "not exactly the installed tools"
+	# what HMA-OSS found to be root tools; its detector and accessibility sets stay visible
+	H="$T/r/data/misc/hide_my_applist_x"; mkdir -p "$H" "$T/r/data/adb/modules/hma_oss_zygisk"
+	printf '{"cache":{"detector_apps":["org.example.detector"],"root_apps":["org.example.rooted","not.installed"],"xposed":[],\n"accessibility_apps":["com.android.launcher3"]},"allAppsList":["com.android.providers.media.module"]}' >"$H/preset_cache_v2.json"
+	run hide_tool_uids; one "set_priority_uid_filter $TOOLS,org.example.rooted" "HMA root tools"
+	mkdir -p "$T/r/data/adb/krintegrity"; mv "$H/preset_cache_v2.json" "$T/r/data/adb/krintegrity/hma_preset_cache.json"
+	printf '{"cache":{"root_ap' >"$H/preset_cache_v2.json"
+	run hide_tool_uids; one "set_priority_uid_filter $TOOLS,org.example.rooted" "HMA is collecting its sets again"
+	mv "$T/r/data/adb/krintegrity/hma_preset_cache.json" "$H/preset_cache_v2.json"
+	: >"$T/r/data/adb/modules/hma_oss_zygisk/disable"
+	run hide_tool_uids; one "set_priority_uid_filter $TOOLS" "HMA is off"
+	rm -r "$T/r/data/adb/modules/hma_oss_zygisk"
+	run hide_tool_uids; one "set_priority_uid_filter $TOOLS" "HMA was removed"
+	rm -r "$H" "$T/r/data/adb/modules"
+
 	VERB='' run hide_tool_uids; one "" "called a verb the CLI lacks"
 	cp "$PL" "$T/pl"; grep -v -e nova -e rootexplorer -e termux -e lsposed -e example "$T/pl" >"$PL"
 	run hide_tool_uids; one "" "a call with no tool installed"
