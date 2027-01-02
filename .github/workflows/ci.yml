@@ -30,6 +30,9 @@ jobs:
       - name: The stack reader names the same owners as the boot scripts
         run: sh tests/stack_reader.sh
 
+      - name: Settings marked "at once" in the WebUI are applied at once
+        run: sh tests/apply_live.sh
+
       - name: Execute bits of the scripts inotifyd runs
         run: sh tests/exec_bits.sh
 

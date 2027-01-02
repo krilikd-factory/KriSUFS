@@ -53,7 +53,7 @@ A **minimal, clean** SUSFS control module. The same job as larger SUSFS managers
 
 <p align="center"><img src="docs/assets/webui-en.jpg" alt="KriSUSFS WebUI: Status, Ward, Fine tuning and Lists, sample data" width="100%"></p>
 
-The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), 15 languages, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only VFS probe on‑device and lets you copy the report or save it to `Download`. Besides the standard partitions, it indexes ColorOS/OxygenOS OEM partitions (`my_product` and others), so a warning is attributed to the module that owns the finding rather than automatically to KriSUSFS. You never *need* it — defaults are set to work on install.
+The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), 15 languages, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only VFS probe on‑device and lets you copy the report or save it to `Download`. Besides the standard partitions, it indexes ColorOS/OxygenOS OEM partitions (`my_product` and others), so a warning is attributed to the module that owns the finding rather than automatically to KriSUSFS. Every setting carries a mark that says when it takes effect: at once or after a reboot. You never *need* it — defaults are set to work on install.
 
 ## 🛡️ What it does (defaults)
 

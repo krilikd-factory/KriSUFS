@@ -9,10 +9,6 @@ PERSIST=/data/adb/krisusfs
 [ -f "${MODDIR}/utils.sh" ] && . "${MODDIR}/utils.sh"
 [ -f "${PERSIST}/config.sh" ] && . "${PERSIST}/config.sh"
 
-ksu_feature() {   # <name> <0|1>
-	if [ "$2" = "1" ]; then "${KSUD}" feature set "$1" 1 2>/dev/null
-	else "${KSUD}" feature set "$1" 0 2>/dev/null; fi
-}
 ksu_feature su_compat     "${cfg_su_compat}"
 # KriZygisk picks who unmounts for apps (the kernel or itself) and sets this feature to match.
 # Writing our own value after it left nobody, or both, doing the work until Zygote restarted.

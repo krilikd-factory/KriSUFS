@@ -117,6 +117,27 @@ feature_owner() {   # <feature>
 	return 1
 }
 
+ksu_feature() {   # <name> <0|1>
+	if [ "$2" = "1" ]; then "${KSUD:-/data/adb/ksud}" feature set "$1" 1 2>/dev/null
+	else "${KSUD:-/data/adb/ksud}" feature set "$1" 0 2>/dev/null; fi
+}
+
+# A setting the WebUI has just saved, applied to the running system. Only those the kernel takes in
+# both directions; anything else fails, and the next boot applies it.
+apply_live() {   # <config key> <0|1>
+	case "$1" in
+		cfg_su_compat)     _al=su_compat ;;
+		cfg_selinux_hide)  _al=selinux_hide ;;
+		cfg_kernel_umount) _al=kernel_umount; ! feature_owner kernel_umount >/dev/null || return 1 ;;
+		cfg_avc_log_spoof) # either lever may be the one this kernel has, see boot-completed.sh
+			"${SUSFS}" enable_avc_log_spoofing "$2" >/dev/null 2>&1; _al=avc_spoof ;;
+		cfg_hide_sus_mounts) "${SUSFS}" hide_sus_mnts_for_non_su_procs "$2" >/dev/null 2>&1; return ;;
+		cfg_debug_log)     "${SUSFS}" enable_log "$2" >/dev/null 2>&1; return ;;
+		*) return 1 ;;
+	esac
+	ksu_feature "${_al}" "$2" >/dev/null && "${KSUD:-/data/adb/ksud}" feature save >/dev/null 2>&1
+}
+
 # AutoSystemBoost has its own user-facing setting for the phantom-process limit; while it is
 # enabled, that is the one that counts.
 asb_enabled() {

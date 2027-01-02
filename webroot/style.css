@@ -210,6 +210,17 @@ main{flex:1;padding:4px var(--pad) 90px;display:flex;flex-direction:column;gap:1
    overview, which fills its taller content). `safe` reverts to top if it ever overflows a small
    screen, so the no-scroll fit is never clipped; the taller tabs stay top-aligned. */
 main.vcenter{justify-content:safe center}
+/* Status and Check never scroll: the shell is exactly one screen and fitView() in app.js shrinks the
+   page (zoom) when its content is taller. The margin keeps it clear of the floating tab bar. */
+#app.fit{min-height:0;height:calc(100dvh - env(safe-area-inset-bottom))}
+#app.fit main{min-height:0;padding-bottom:0;margin-bottom:82px}
+#app.fit .view{flex-shrink:0}
+/* With a report on the screen its box takes all the room that is left and scrolls inside itself. */
+.has-run .diag-desc{display:none}
+#app.fit #v-diag.has-log{flex-grow:1}
+#app.fit .has-log .diag-card{flex:1 0 auto;display:flex;flex-direction:column}
+#app.fit .has-log .diag-card .card-body{flex:1 0 auto}
+#app.fit .has-log #vfs-out{flex:1 0 0;min-height:130px;max-height:none;height:0;margin:0}
 .view{display:flex;flex-direction:column;gap:11px;animation:fade .3s var(--ease)}
 .view[hidden]{display:none}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -366,6 +377,18 @@ html[data-theme="light"] .creed-pupil{fill:#fff}
 .switch[aria-checked="true"]{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent}
 .switch[aria-checked="true"]::after{transform:translateY(-50%) translateX(calc(var(--w) - var(--h) + 2px));background:#02130e}
 .switch[aria-busy="true"],.switch:disabled{opacity:.6;pointer-events:none}
+/* when a change takes effect: a mark by the name, filled while the change waits for a reboot */
+.mark{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;flex:0 0 auto;vertical-align:-3px;
+  color:var(--mk);background:color-mix(in srgb,var(--mk) 15%,transparent);border:1px solid color-mix(in srgb,var(--mk) 36%,transparent)}
+.mark svg{width:11px;height:11px;display:block}
+.mark.live{--mk:var(--good)}.mark.boot{--mk:var(--warn)}
+.row-title .mark{margin-left:7px}
+.row.pending .mark{background:var(--mk);color:var(--bg);border-color:transparent}
+.row.owned .mark{display:none}
+.field .mark{margin-left:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:2px 4px 0;font-size:12.5px;font-weight:600;color:var(--text-2)}
+.legend>span{display:inline-flex;align-items:center;gap:7px}
+.legend .pend{color:var(--warn);flex-basis:100%}
 .row-div{height:1px;background:var(--line-soft);margin:2px 0}
 
 /* ---------- inputs / list editors ---------- */

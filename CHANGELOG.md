@@ -14,9 +14,21 @@
 
 - WebUI: карточка KRILIKD FACTORY показывает состояние всего стека (KriZygisk, KRINTEGRITY, ASB, ядро);
   чтение общее для всех модулей (`krilikd_stack.sh`), без соседей модуль работает как раньше.
+- **WebUI, «Защита»: возле каждой настройки метка, когда она сработает.** Зелёная молния — сразу,
+  жёлтый знак питания — после перезагрузки; изменённая и ещё не применённая настройка закрашена,
+  вверху страницы их счёт. Сразу применяются SU-совместимость, kernel umount (если им не управляет
+  KriZygisk), скрытие SELinux, sus-маунты, спуф AVC и отладочный лог — раньше и они ждали
+  перезагрузки. Если ядро отказалось принять настройку, она честно остаётся ждать перезагрузки.
+- **WebUI: «Статус» и «Проверка» помещаются на один экран без прокрутки** на любой высоте, языке и
+  размере шрифта; отчёт проверки прокручивается внутри своей рамки. Карточка KRILIKD FACTORY
+  перенесена на «Проверку».
 
 ### English
 - WebUI: a KRILIKD FACTORY card with the state of the whole stack; alone, the module works as before.
+- WebUI: every setting of the Ward page carries a mark, at once or after a reboot; changed ones that
+  still wait are filled in and counted. Six settings the kernel can take live are now applied at once.
+- WebUI: Status and Diagnostics fit one screen without scrolling; the KRILIKD FACTORY card moved to
+  Diagnostics, and the report scrolls inside its own box.
 - The read-only VFS probe now covers ColorOS/OxygenOS OEM partitions, including `my_product`,
   so third-party overlay findings can be attributed to their owning module. No mount, VFS or
   kstat policy is changed, and no global unmount is added.
