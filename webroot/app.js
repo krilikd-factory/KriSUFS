@@ -13,46 +13,7 @@
   function sh(cmd) { return exec(cmd).then(function (r) { return r || { code: 1, stdout: "", stderr: "" }; }); }
   function out(cmd) { return sh(cmd).then(function (r) { return (r.stdout || "").trim(); }); }
 
-  // Fit the brand title to the room beside it. The name and the sub-line are measured and sized
-  // INDEPENDENTLY against the same slot (actions cluster → brand-text left), so a short name does
-  // not leave the longer sub-line ("ВСЕВИДЯЩИЙ СТРАЖ") spilling under the controls. Both always fit:
-  // large on a wide screen (Pixel Fold / tablet), the whole text on a narrow phone. Shared pattern.
-  function _brandPerPx(el, text) {
-    var cs = window.getComputedStyle(el);
-    var p = document.createElement("span");
-    p.style.cssText = "position:absolute;left:-9999px;top:-9999px;white-space:nowrap;visibility:hidden;" +
-      "font-size:100px;font-weight:" + cs.fontWeight + ";letter-spacing:" + (parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize) || 0) + "em" +
-      ";text-transform:" + cs.textTransform + ";font-family:" + cs.fontFamily;
-    p.textContent = text || "";
-    document.body.appendChild(p);
-    var w = p.getBoundingClientRect().width / 100;
-    document.body.removeChild(p);
-    return w;
-  }
-  function fitBrand() {
-    var n = document.querySelector(".brand-name");
-    var bt = document.querySelector(".brand-text");
-    var ha = document.querySelector(".header-actions");
-    if (!n || !bt || !ha) return;
-    var avail = ha.getBoundingClientRect().left - bt.getBoundingClientRect().left - 10;
-    if (avail < 24) return;
-    var pName = _brandPerPx(n, n.textContent);
-    if (!pName) return;
-    var size = Math.floor(avail / pName);
-    // Cap tighter than the slot would allow: a short brand ("KRISUSFS") otherwise balloons to
-    // fill the slot and dwarfs the longer family names. 17 keeps it in step with KRINTEGRITY.
-    if (size < 11) size = 11; else if (size > 17) size = 17;
-    n.style.fontSize = size + "px";
-    var sub = document.querySelector(".brand-sub");
-    if (sub) {
-      var ss = Math.round(size * 0.56);
-      var pSub = sub.textContent && sub.textContent.trim() ? _brandPerPx(sub, sub.textContent) : 0;
-      if (pSub) { var fit = Math.floor(avail / pSub * 2) / 2; if (fit < ss) ss = fit; }   // never spill past the slot
-      sub.style.whiteSpace = ss < 7.5 ? "normal" : "";   // too long for one legible line: two lines
-      if (ss < 7.5) ss = 7.5;
-      sub.style.fontSize = ss + "px";
-    }
-  }
+  function fitBrand() { window.KriUI.fitBrand(); }
   // A wrapped line keeps the full width of its box: shrink it to the text, so eye and motto stand in the middle.
   function fitCreed() {
     var c = document.querySelector(".creed-text"), r = document.createRange();
