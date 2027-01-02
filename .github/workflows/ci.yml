@@ -72,6 +72,9 @@ jobs:
       - name: VFS probe lists live root-made mounts with their owner
         run: sh tests/root_mounts.sh
 
+      - name: WebUI root bridge keeps the page free, falls back to exec
+        run: node tests/webui_bridge.js
+
       - name: shellcheck (non-blocking)
         continue-on-error: true
         run: |

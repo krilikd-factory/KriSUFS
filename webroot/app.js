@@ -221,17 +221,26 @@
   // Status and Check are one screen each, on any height, language and system font size: when the
   // content is taller than the room between the header and the tab bar, the page is zoomed out step
   // by step until it fits. A screen too low even for that (a phone on its side) scrolls as usual.
-  function fitView() {
-    var app = $("app"), m = document.querySelector("main"), v = null;
-    ["status", "diag"].forEach(function (n) { $("v-" + n).style.zoom = ""; if (!$("v-" + n).hidden) v = $("v-" + n); });
+  // The answer is kept until the content or the screen changes, so a page switch measures nothing.
+  var fitMemo = {};
+  function fitView(kept) {
+    var app = $("app"), m = document.querySelector("main"), v = null, n;
+    if (!kept) fitMemo = {};
+    for (n in { status: 1, diag: 1 }) if (!$("v-" + n).hidden) { v = $("v-" + n); break; }
+    if (v && fitMemo[n]) { v.style.zoom = fitMemo[n] > 0 && fitMemo[n] < 1 ? fitMemo[n].toFixed(2) : ""; app.classList.toggle("fit", fitMemo[n] > 0); return; }
     app.classList.toggle("fit", !!v);
     if (!v) return;
+    v.style.zoom = "";
     fitCreed();
-    for (var z = 1; m.scrollHeight > m.clientHeight; ) {
-      z -= 0.03;
-      if (z < 0.62) { v.style.zoom = ""; app.classList.remove("fit"); return; }
-      v.style.zoom = z.toFixed(2);
+    var step = 0, lo = 0, hi = 13;                      // zoom = 1 - 0.03 * step, 13 = does not fit
+    while (lo < hi) {
+      step = lo ? (lo + hi) >> 1 : 0;
+      v.style.zoom = step ? (1 - 0.03 * step).toFixed(2) : "";
+      if (m.scrollHeight > m.clientHeight) lo = step + 1; else hi = step;
     }
+    if (lo === 13) { v.style.zoom = ""; app.classList.remove("fit"); fitMemo[n] = -1; return; }
+    v.style.zoom = lo ? (1 - 0.03 * lo).toFixed(2) : "";
+    fitMemo[n] = lo ? 1 - 0.03 * lo : 1;
     window.scrollTo(0, 0);
   }
 
@@ -361,12 +370,18 @@
     out(probe).then(function (txt) { renderState(parseAt(txt)); });
     loadStack();
 
-    out("grep -v '^#' " + PERSIST + "/custom_sus_path_loop.txt 2>/dev/null").then(function (x) { $("ta-loop").value = x; });
-    out("grep -v '^#' " + PERSIST + "/custom_sus_path.txt 2>/dev/null").then(function (x) { $("ta-path").value = x; });
-    out("grep -v '^#' " + PERSIST + "/custom_sus_map.txt 2>/dev/null").then(function (x) { $("ta-map").value = x; });
-    out("grep -v '^#' " + PERSIST + "/custom_kernel_umount.txt 2>/dev/null").then(function (x) { $("ta-umount").value = x; });
-    out("grep -v '^#' " + PERSIST + "/custom_uid_filter.txt 2>/dev/null").then(function (x) { $("ta-uid").value = x; });
-    out("grep -v '^#' " + PERSIST + "/custom_keep_visible.txt 2>/dev/null").then(function (x) { $("ta-keep").value = x; keepWarn(); });
+    // All the lists in one root shell: each command costs a shell of its own.
+    var LISTS = { loop: "custom_sus_path_loop", path: "custom_sus_path", map: "custom_sus_map",
+      umount: "custom_kernel_umount", uid: "custom_uid_filter", keep: "custom_keep_visible" };
+    out(Object.keys(LISTS).map(function (k) {
+      return "echo @@list:" + k + "; grep -v '^#' " + PERSIST + "/" + LISTS[k] + ".txt 2>/dev/null";
+    }).join("; ") + "; true").then(function (x) {
+      x.split(/^@@list:/m).slice(1).forEach(function (part) {
+        var at = part.indexOf("\n"), k = at < 0 ? part : part.slice(0, at);
+        if (LISTS[k]) $("ta-" + k).value = at < 0 ? "" : part.slice(at + 1).trim();
+      });
+      keepWarn();
+    });
     out("grep -m1 '^version=' /data/adb/modules/krisusfs/module.prop 2>/dev/null | cut -d= -f2").then(function (v) {
       $("ab-ver").textContent = v || "—"; $("brand-ver").textContent = t("brand_sub");
     });
@@ -513,7 +528,7 @@
       var on = b.getAttribute("data-tab") === name;
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
-    fitView(); window.scrollTo(0, 0);
+    fitView(true); window.scrollTo(0, 0);
   }
   function updateLangCode() {
     var el = $("lang-code"); if (el) el.textContent = String(lang || "ru").slice(0, 2).toUpperCase();

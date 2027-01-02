@@ -23,6 +23,11 @@
   окна и анимации на весь стек; всевидящее око, печать и ложа остались. Liquid Glass теперь не
   третья тема, а отдельный переключатель (капля) поверх тёмной или светлой: видов стало четыре.
   Сохранённый выбор не теряется, а пока он не сделан, тема следует за системной.
+- **WebUI работает быстрее, переход на «Защиту» без рывков.** Стекло больше не размывает и не
+  маскирует экран при каждом кадре: те же блики и кромка нарисованы фоном. Длинные страницы рисуют
+  только видимые строки. Команды root не держат страницу там, где менеджер умеет `ksu.spawn`.
+  Отрисовка «Защиты» со стеклом в замере на хосте: 170 мс было, около 25 мс стало.
+  `tests/webui_bridge.js`.
 - WebUI: карточки, шапка и нижняя панель стоят на одной ширине, края совпадают на любом экране.
   Печать за оком видна и в светлой теме, мелкий текст стал контрастнее, на узких экранах
   подпись под названием больше не заходит под кнопки.
@@ -58,6 +63,9 @@
   motion, with the eye, the seal and the lodge kept. Liquid Glass is now a switch of its own (the
   drop) over the dark or the light theme, so there are four looks. A stored choice is kept; without
   one the page follows the system theme.
+- WebUI: faster, without jerks on the way to the Ward page. Liquid Glass is painted instead of being
+  blurred and masked on every frame, long pages paint only the rows in sight, and root commands no
+  longer hold the page where the manager has `ksu.spawn`.
 - WebUI: header, cards and the tab bar share both side edges on every screen; small text has more
   contrast, and on narrow screens the line under the name no longer runs under the buttons.
 - WebUI: Status and Diagnostics fit one screen without scrolling; the KRILIKD FACTORY card moved to

@@ -72,13 +72,106 @@ function callExec(bridge, command, options) {
   });
 }
 
+// KernelSU runs exec() on the page's own thread: until the command ends nothing moves or answers.
+// Where the manager has spawn(), commands go through it and the page stays alive. They still start
+// in the order they were asked; only one that runs longer than SPAWN_HOLD_MS lets the next one
+// start. Lines are joined with \x1f into one piece, and the exit code comes back on a line of its
+// own. The first use asks spawn() for a harmless echo: without a right answer, or if it throws
+// later, exec() is used as before.
+const SPAWN_RC = "@@kri-rc:";
+const SPAWN_HOLD_MS = 3000;
+const SPAWN_TAIL_MS = 5000;
+let spawnReady = null;
+let spawnTurn = Promise.resolve();
+
+function spawnWrap(command) {
+  return "{ ( " + command + "\n); printf '\\n" + SPAWN_RC + "%s\\n' \"$?\"; } | " +
+    "if command -v awk >/dev/null 2>&1; then awk '{ printf \"%s\\037\", $0 } /^" + SPAWN_RC +
+    "/ || NR % 64 == 0 { printf \"\\n\"; fflush() } END { printf \"\\n\" }'; else tr '\\n' '\\037'; echo; fi";
+}
+
+function spawnParse(raw) {
+  const text = raw.split("\x1f").join("\n");
+  const at = text.lastIndexOf("\n" + SPAWN_RC);
+  const rc = at < 0 ? null : /^(\d+)\n/.exec(text.slice(at + 1 + SPAWN_RC.length));
+  return rc && { code: +rc[1], stdout: text.slice(0, at).replace(/\n$/, "") };
+}
+
+// Resolves with null when spawn() gave no usable answer.
+function callSpawn(bridge, command, limitMs) {
+  return new Promise((resolve) => {
+    const name = `spawn_callback_${Date.now()}_${callbackCounter++}`;
+    const errors = [];
+    let raw = "", done = false, exited = false, timer = 0;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (exited) delete window[name]; // else late events land here and nowhere
+      resolve(value);
+    };
+    const check = () => {
+      const r = spawnParse(raw);
+      // stderr has a pipe of its own: a failed command waits a moment for its text.
+      if (!r) return;
+      r.stderr = "";
+      const end = () => { r.stderr = errors.join("\n"); finish(r); };
+      if (r.code === 0 || exited) end(); else setTimeout(end, 200);
+    };
+    window[name] = {
+      stdout: { emit(event, data) { if (event === "data" && !done) { raw += data == null ? "" : String(data); check(); } } },
+      stderr: { emit(event, data) { if (event === "data" && !done) errors.push(String(data)); } },
+      emit(event) {
+        if (event !== "exit" && event !== "error") return;
+        exited = true;
+        if (done) { delete window[name]; return; }
+        check();
+        // Some managers report the exit before the last of the output.
+        if (!done) { clearTimeout(timer); timer = setTimeout(() => finish(null), SPAWN_TAIL_MS); }
+      },
+    };
+    if (limitMs) timer = setTimeout(() => finish(null), limitMs);
+    try {
+      bridge.spawn(spawnWrap(command), "[]", "{}", name);
+    } catch (error) {
+      exited = true;
+      finish({ refused: true });
+    }
+  });
+}
+
+function canSpawn(bridge) {
+  if (typeof bridge.spawn !== "function") return Promise.resolve(false);
+  if (!spawnReady) {
+    spawnReady = callSpawn(bridge, "echo kri; echo ok", 2000)
+      .then((r) => !!r && r.code === 0 && r.stdout === "kri\nok");
+  }
+  return spawnReady;
+}
+
+function runCommand(bridge, command, options) {
+  const run = () => canSpawn(bridge).then((yes) => {
+    if (!yes) return callExec(bridge, command, options);
+    return callSpawn(bridge, command, 0).then((r) => {
+      if (r && !r.refused) return r;
+      spawnReady = Promise.resolve(false);
+      // Refused: nothing ran. No exit mark: it may have run, so it is not sent a second time.
+      return r ? callExec(bridge, command, options) : { code: 1, stdout: "", stderr: "no exit mark" };
+    });
+  });
+  if (typeof bridge.spawn !== "function") return run();
+  const mine = spawnTurn.then(run);
+  spawnTurn = Promise.race([mine.catch(() => {}), spawnTurn.then(() => new Promise((next) => setTimeout(next, SPAWN_HOLD_MS)))]);
+  return mine;
+}
+
 async function exec(command, options) {
   const bridge = getBridge();
   if (!bridge || typeof bridge.exec !== "function") {
     return { code: 127, stdout: "", stderr: "No supported WebUI bridge detected" };
   }
   try {
-    return await callExec(bridge, command, options);
+    return await runCommand(bridge, command, options);
   } catch (error) {
     return { code: 1, stdout: "", stderr: error instanceof Error ? error.message : String(error) };
   }

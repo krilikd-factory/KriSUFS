@@ -207,7 +207,9 @@ html[data-theme="light"] .hero-verdict{color:color-mix(in srgb,var(--tone) 78%,v
 .vfs-sum{font-weight:700;color:var(--good)}.vfs-sum.warn{color:var(--warn)}
 
 /* ---------- switch rows ---------- */
-.row{display:flex;align-items:center;gap:14px;padding:11px 0}
+/* Rows below the screen are neither laid out nor painted until they are scrolled to: the longest
+   page opens as fast as the short ones. */
+.row{display:flex;align-items:center;gap:14px;padding:11px 0;content-visibility:auto;contain-intrinsic-size:auto 62px}
 .row+.row{border-top:1px solid var(--line-soft)}
 .row-main{flex:1;min-width:0}
 .row-title{font-size:14.5px;font-weight:600;color:var(--text)}
