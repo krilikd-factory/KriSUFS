@@ -12,7 +12,11 @@
 - Изменения только read-only: mount/VFS/kstat-политика, boot-пути и событийная модель не менялись.
   `tests/vfs_probe_partitions.sh` закрепляет OEM-покрытие и отсутствие новых операций записи.
 
+- WebUI: карточка KRILIKD FACTORY показывает состояние всего стека (KriZygisk, KRINTEGRITY, ASB, ядро);
+  чтение общее для всех модулей (`krilikd_stack.sh`), без соседей модуль работает как раньше.
+
 ### English
+- WebUI: a KRILIKD FACTORY card with the state of the whole stack; alone, the module works as before.
 - The read-only VFS probe now covers ColorOS/OxygenOS OEM partitions, including `my_product`,
   so third-party overlay findings can be attributed to their owning module. No mount, VFS or
   kstat policy is changed, and no global unmount is added.
