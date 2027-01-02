@@ -11,6 +11,8 @@ on:
     paths:
       - 'krilikd_stack.sh'
       - 'webroot/krilikd_stack.js'
+      - 'webroot/krilikd_ui.css'
+      - 'webroot/krilikd_ui.js'
       - '.github/workflows/krilikd-stack.yml'
 permissions:
   contents: read
@@ -27,12 +29,13 @@ jobs:
           git clone -q --depth 1 --filter=blob:none --sparse https://github.com/krilikd-factory/KRILIKD-KERNEL.git "$RUNNER_TEMP/k"
           git -C "$RUNNER_TEMP/k" sparse-checkout set docs/stack
           src="$RUNNER_TEMP/k/docs/stack"
-          if [ ! -f "$src/krilikd_stack.sh" ]; then
-            echo "::warning::KRILIKD-KERNEL main has no docs/stack yet; nothing to compare with"
-            exit 0
-          fi
           rc=0
-          for f in krilikd_stack.sh webroot/krilikd_stack.js; do
-            cmp "$f" "$src/${f##*/}" || { echo "::error file=$f::differs from KRILIKD-KERNEL docs/stack/${f##*/}"; rc=1; }
+          for f in krilikd_stack.sh webroot/krilikd_stack.js webroot/krilikd_ui.css webroot/krilikd_ui.js; do
+            o="$src/${f##*/}"
+            if [ ! -f "$o" ]; then
+              echo "::warning file=$f::KRILIKD-KERNEL main has no docs/stack/${f##*/} yet; nothing to compare with"
+              continue
+            fi
+            cmp "$f" "$o" || { echo "::error file=$f::differs from KRILIKD-KERNEL docs/stack/${f##*/}"; rc=1; }
           done
           exit $rc

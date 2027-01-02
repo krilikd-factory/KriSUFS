@@ -94,7 +94,7 @@ jobs:
       - name: JS syntax (node --check)
         run: |
           set -eu
-          for f in webroot/app.js webroot/kernelsu.js webroot/krilikd_stack.js; do
+          for f in webroot/app.js webroot/kernelsu.js webroot/krilikd_stack.js webroot/krilikd_ui.js; do
             [ -f "$f" ] && node --check "$f"
           done
 

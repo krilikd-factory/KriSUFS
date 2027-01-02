@@ -1,41 +1,32 @@
 <!doctype html>
-<html lang="ru" data-theme="dark">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="icon.png">
-<script>
-/* Paint the system status/navigation bars to match the active theme before first paint, so
-   the root manager never leaves its default grey strip above the header (parity with ASB /
-   KRINTEGRITY). This meta covers MMRL / WebUI-X and keeps light/glass correct. */
-(function () {
-  var BAR = { dark: "#000000", light: "#eef3f0", glass: "#03100c" };
-  var t = null; try { t = localStorage.getItem("krisusfs_theme") || localStorage.getItem("krisufs_theme"); } catch (e) {}
-  if (t !== "dark" && t !== "light" && t !== "glass") t = "dark";
-  document.documentElement.setAttribute("data-theme", t);
-  var m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.setAttribute("content", BAR[t] || "#000000");
-})();
-</script>
+<!-- Theme and Liquid Glass before the first paint; krisufs_theme is the key of the former name. -->
+<script src="krilikd_ui.js" data-key="krisusfs_theme krisufs_theme"></script>
 <title>KriSUSFS</title>
 <script>
 /* Enable edge-to-edge so the system bars take the app's own background instead of the
    manager's default grey strip. The stock KernelSU manager ignores <meta theme-color>;
    requesting the manager's insets stylesheet is what actually turns on edge-to-edge (the
    same method ASB uses). Loaded non-render-blocking (media=print -> all on load); if it
-   fails, the env(safe-area-inset-*) fallbacks in style.css stay intact. */
+   fails, the env(safe-area-inset-*) fallbacks in krilikd_ui.css stay intact. The insets arrive
+   after the first layout, so the one-screen pages are fitted again. */
 (function () {
   var link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = "https://mui.kernelsu.org/internal/insets.css";
   link.media = "print";
-  link.addEventListener("load", function () { link.media = "all"; }, { once: true });
+  link.addEventListener("load", function () { link.media = "all"; dispatchEvent(new Event("resize")); }, { once: true });
   document.head.appendChild(link);
 })();
 </script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="krilikd_ui.css">
 </head>
 <body>
 
@@ -66,30 +57,32 @@
 </defs></svg>
 
 <div id="app">
-  <header class="app-header">
+  <header class="kui-header">
     <div class="brand">
-      <div class="brand-logo" aria-hidden="true"></div>
+      <div class="brand-logo kui-logo" aria-hidden="true"></div>
       <div class="brand-text">
-        <div class="brand-name">KRISUSFS</div>
-        <div class="brand-sub" id="brand-ver" data-i18n="brand_sub">All-Seeing Ward</div>
+        <div class="brand-name kui-name">KRISUSFS</div>
+        <div class="brand-sub kui-slogan" id="brand-ver" data-i18n="brand_sub">All-Seeing Ward</div>
       </div>
     </div>
     <div class="header-actions">
-      <div class="theme-toggle" id="theme-toggle" role="radiogroup" aria-label="Theme">
-        <button class="theme-choice" type="button" role="radio" data-theme-choice="dark" aria-checked="true" title="Dark" aria-label="Dark"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg></button>
-        <button class="theme-choice" type="button" role="radio" data-theme-choice="light" aria-checked="false" title="Light" aria-label="Light"><svg viewBox="0 0 24 24"><use href="#i-sun"/></svg></button>
-        <button class="theme-choice" type="button" role="radio" data-theme-choice="glass" aria-checked="false" title="Glass" aria-label="Glass"><svg viewBox="0 0 24 24"><use href="#i-glass"/></svg></button>
+      <div class="theme-toggle" id="theme-toggle" role="group" data-mark="a_theme">
+        <span class="theme-pair" role="radiogroup" data-mark="a_theme">
+          <button class="theme-choice" type="button" role="radio" data-theme-choice="dark" aria-checked="true" data-mark="a_dark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg></button>
+          <button class="theme-choice" type="button" role="radio" data-theme-choice="light" aria-checked="false" data-mark="a_light"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        </span>
+        <button class="theme-choice" type="button" role="switch" data-theme-choice="glass" aria-checked="false" data-mark="a_glass"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-glass"/></svg></button>
       </div>
-      <div class="pop lang-wrap">
-        <button class="hdr-btn lang-button" id="btn-lang" aria-label="Language" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-globe"/></svg><span class="lang-code" id="lang-code">RU</span></button>
-        <div class="pop-menu" id="lang-menu" role="menu"></div>
+      <div class="pop">
+        <button class="hdr-btn kui-btn lang-button" id="btn-lang" data-mark="a_lang" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-globe"/></svg><span class="lang-code" id="lang-code">RU</span></button>
+        <div class="pop-menu kui-menu" id="lang-menu" role="menu"></div>
       </div>
-      <button class="hdr-btn" id="btn-reload" aria-label="Reload"><svg viewBox="0 0 24 24"><use href="#i-refresh"/></svg></button>
-      <button class="hdr-btn tg-hdr" id="tg-link" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="fill:currentColor;stroke:none" d="M21.9 4.27 18.9 19c-.22 1.02-.82 1.27-1.65.79l-4.57-3.37-2.2 2.12c-.25.25-.45.46-.92.46l.33-4.66 8.48-7.66c.37-.33-.08-.51-.57-.18L7.3 13.6l-4.52-1.41c-.98-.31-1-.98.21-1.45l17.67-6.81c.82-.3 1.53.2 1.26 1.45z"/></svg></button>
+      <button class="hdr-btn kui-btn" id="btn-reload" data-mark="a_reload"><svg viewBox="0 0 24 24"><use href="#i-refresh"/></svg></button>
+      <button class="hdr-btn kui-btn" id="tg-link" aria-label="Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="fill:currentColor;stroke:none" d="M21.9 4.27 18.9 19c-.22 1.02-.82 1.27-1.65.79l-4.57-3.37-2.2 2.12c-.25.25-.45.46-.92.46l.33-4.66 8.48-7.66c.37-.33-.08-.51-.57-.18L7.3 13.6l-4.52-1.41c-.98-.31-1-.98.21-1.45l17.67-6.81c.82-.3 1.53.2 1.26 1.45z"/></svg></button>
     </div>
   </header>
 
-  <main>
+  <main class="kui-page">
     <!-- ===================== STATUS ===================== -->
     <section class="view" id="v-status">
       <div class="hero tone-neutral" id="hero">
@@ -157,12 +150,12 @@
       <div class="card">
         <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-shield"/></svg><h2 data-i18n="c_core">Основное скрытие</h2></div>
         <div class="card-rule"></div>
-        <div class="card-body" id="grp-core"></div>
+        <div class="card-body rows" id="grp-core"></div>
       </div>
       <div class="card">
         <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-lock"/></svg><h2 data-i18n="c_props">Загрузчик и свойства</h2></div>
         <div class="card-rule"></div>
-        <div class="card-body" id="grp-props"></div>
+        <div class="card-body rows" id="grp-props"></div>
       </div>
       <div class="card">
         <div class="card-head"><svg class="ico" viewBox="0 0 24 24"><use href="#i-gear"/></svg><h2 data-i18n="c_adv">Расширенное</h2></div>
@@ -172,7 +165,7 @@
           <div class="row-div"></div>
           <div class="field"><label><span data-i18n="f_uname_r">uname kernel release</span><i class="mark boot" role="img" data-mark="m_boot"><svg viewBox="0 0 24 24"><use href="#i-power"/></svg></i></label><input class="input" id="in-uname-r" placeholder="default"></div>
           <div class="field"><label><span data-i18n="f_uname_v">uname kernel version</span><i class="mark boot" role="img" data-mark="m_boot"><svg viewBox="0 0 24 24"><use href="#i-power"/></svg></i></label><input class="input" id="in-uname-v" placeholder="default"></div>
-          <button class="btn" id="btn-uname-save"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span class="spin"></span><span data-i18n="b_save_uname">Сохранить uname</span></button>
+          <button class="btn kui-button" id="btn-uname-save"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span class="spin"></span><span data-i18n="b_save_uname">Сохранить uname</span></button>
         </div>
       </div>
     </section>
@@ -190,7 +183,7 @@
           <div class="field"><label>kernel umount</label><textarea class="area" id="ta-umount" spellcheck="false"></textarea><p class="note" data-i18n="n_umount">Действует только на приложения, у которых в root-менеджере включено «Размонтировать модули», и на изолированные процессы.</p></div>
           <div class="field"><label data-i18n="f_uid">UID root-утилит: пакеты</label><textarea class="area" id="ta-uid" spellcheck="false" placeholder="com.example.tool"></textarea><p class="note" data-i18n="n_uid">По одному пакету в строке, в дополнение к встроенному списку. Работает вместе с «Скрыть UID root-утилит»: прячет от getpriority, но не сам пакет.</p></div>
           <div class="field"><label data-i18n="f_keep">Оставить видимыми</label><textarea class="area" id="ta-keep" spellcheck="false" placeholder="/sdcard/MT2"></textarea><p class="note" data-i18n="n_keep">Исключения из автоматического скрытия в /data/local/tmp и на /sdcard: полный путь, можно * и ?. Всё, что здесь указано, увидят и детекторы.</p><p class="note warn" id="keep-warn" role="status" data-i18n="w_keep" hidden>Слишком широкий шаблон: /* в конце отключает скрытие всей папки, а одиночная * не действует.</p></div>
-          <button class="btn primary" id="btn-lists-save"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span class="spin"></span><span data-i18n="b_save_lists">Сохранить списки</span></button>
+          <button class="btn kui-button primary" id="btn-lists-save"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span class="spin"></span><span data-i18n="b_save_lists">Сохранить списки</span></button>
         </div>
       </div>
 
@@ -203,7 +196,7 @@
             built on <b>SUSFS</b> (simonpunk) &amp; <b>KernelSU</b> (tiann)<br>
             packaged by <b>krilikd</b> · see CREDITS.md
           </div>
-          <button class="btn ghost" id="btn-log"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-list"/></svg><span data-i18n="b_log">Показать лог</span></button>
+          <button class="btn kui-button ghost" id="btn-log"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-list"/></svg><span data-i18n="b_log">Показать лог</span></button>
           <pre class="log" id="logbox" hidden></pre>
         </div>
       </div>
@@ -223,9 +216,9 @@
         <div class="card-body">
           <p class="note diag-desc" data-i18n="diag_desc">Проверка VFS-метаданных только на чтение: ищет рассинхрон st_dev, overlay-бэкенды и UID-разрывы, которыми детекторы ловят mount'ы. Ничего не меняет.</p>
           <div class="diag-actions">
-            <button class="btn primary" id="btn-vfs-run"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-probe"/></svg><span class="spin"></span><span data-i18n="diag_run">Запустить проверку</span></button>
-            <button class="btn ghost" id="btn-vfs-copy" hidden><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-list"/></svg><span data-i18n="diag_copy">Копировать</span></button>
-            <button class="btn ghost" id="btn-vfs-save" hidden><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span data-i18n="diag_save">В Download</span></button>
+            <button class="btn kui-button primary" id="btn-vfs-run"><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-probe"/></svg><span class="spin"></span><span data-i18n="diag_run">Запустить проверку</span></button>
+            <button class="btn kui-button ghost" id="btn-vfs-copy" hidden><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-list"/></svg><span data-i18n="diag_copy">Копировать</span></button>
+            <button class="btn kui-button ghost" id="btn-vfs-save" hidden><svg class="btn-ico" viewBox="0 0 24 24"><use href="#i-save"/></svg><span data-i18n="diag_save">В Download</span></button>
           </div>
           <!-- The lodge at work: seven courses for the seven stages of the probe, then the Eye opens.
                Every moving part is a layer of its own, so it keeps moving while the bridge is busy. -->
@@ -253,7 +246,7 @@
 
   <nav class="tabbar" role="tablist">
     <span class="tab-ind" aria-hidden="true"></span>
-    <button class="is-active" data-tab="status" role="tab" aria-current="page">
+    <button data-tab="status" role="tab" aria-current="page">
       <span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path class="f" d="M12 6.4c5 0 8.6 3.5 10 5.6-1.4 2.1-5 5.6-10 5.6S3.4 14.1 2 12c1.4-2.1 5-5.6 10-5.6Z"/>
         <path d="M12 6.4c5 0 8.6 3.5 10 5.6-1.4 2.1-5 5.6-10 5.6S3.4 14.1 2 12c1.4-2.1 5-5.6 10-5.6Z"/>
@@ -288,7 +281,7 @@
   </nav>
 </div>
 
-<div class="toast hidden" id="toast"><svg viewBox="0 0 24 24"><use id="toast-ico" href="#i-check"/></svg><span id="toast-txt"></span></div>
+<div class="toast hidden" id="toast" role="status"><svg viewBox="0 0 24 24"><use id="toast-ico" href="#i-check"/></svg><span id="toast-txt"></span></div>
 
 <script src="kernelsu.js"></script>
 <script src="krilikd_stack.js"></script>

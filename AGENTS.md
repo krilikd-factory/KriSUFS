@@ -13,12 +13,13 @@ SUSFS через её userspace-CLI. Отвечай владельцу по-ру
 - `post-fs-data.sh`, `post-boot.sh`, `boot-completed.sh` — стадии загрузки.
 - `utils.sh` — общие функции, в т.ч. `stack_props_owned()` (отдача свойств KRINTEGRITY).
 - `tools/susfs` — **чужой** CLI SUSFS (GPL-2.0), встроен без изменений; только вызываем.
-- `webroot/` — масонский WebUI «глаз» (RU/EN, три темы).
+- `webroot/` — масонский WebUI «глаз» (15 языков; тёмная и светлая тема, Liquid Glass поверх любой).
 - `CREDITS.md`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSE` — атрибуция.
 
 ## Проверки перед пушем
-- Контракт стека: `sh tests/stack_reader.sh`; `krilikd_stack.sh` и `webroot/krilikd_stack.js` —
-  копии эталона из KRILIKD-KERNEL `docs/stack`: правь сначала эталон, потом копии (CI `krilikd-stack.yml`).
+- Контракт стека: `sh tests/stack_reader.sh`; `krilikd_stack.sh`, `webroot/krilikd_stack.js`,
+  `webroot/krilikd_ui.css` и `webroot/krilikd_ui.js` — копии
+  эталона из KRILIKD-KERNEL `docs/stack`: правь сначала эталон, потом копии (CI `krilikd-stack.yml`).
 - Шелл: `for f in $(git ls-files '*.sh'); do sh -n "$f" || echo "FAIL $f"; done`.
 - Кто чем владеет в стеке: `sh tests/stack_owners.sh`.
 - WebUI (если есть JS): `node --check webroot/*.js 2>/dev/null`.

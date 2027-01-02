@@ -19,6 +19,13 @@
   вверху страницы их счёт. Сразу применяются SU-совместимость, kernel umount (если им не управляет
   KriZygisk), скрытие SELinux, sus-маунты, спуф AVC и отладочный лог — раньше и они ждали
   перезагрузки. Если ядро отказалось принять настройку, она честно остаётся ждать перезагрузки.
+- **WebUI: общий вид с KriZygisk и KRINTEGRITY.** Один фон, одни цвета, карточки, переключатели,
+  окна и анимации на весь стек; всевидящее око, печать и ложа остались. Liquid Glass теперь не
+  третья тема, а отдельный переключатель (капля) поверх тёмной или светлой: видов стало четыре.
+  Сохранённый выбор не теряется, а пока он не сделан, тема следует за системной.
+- WebUI: карточки, шапка и нижняя панель стоят на одной ширине, края совпадают на любом экране.
+  Печать за оком видна и в светлой теме, мелкий текст стал контрастнее, на узких экранах
+  подпись под названием больше не заходит под кнопки.
 - **WebUI: «Статус» и «Проверка» помещаются на один экран без прокрутки** на любой высоте, языке и
   размере шрифта; отчёт проверки прокручивается внутри своей рамки. Карточка KRILIKD FACTORY
   перенесена на «Проверку».
@@ -47,6 +54,12 @@
 - WebUI: a KRILIKD FACTORY card with the state of the whole stack; alone, the module works as before.
 - WebUI: every setting of the Ward page carries a mark, at once or after a reboot; changed ones that
   still wait are filled in and counted. Six settings the kernel can take live are now applied at once.
+- WebUI: one look with KriZygisk and KRINTEGRITY: the same canvas, colours, cards, switches and
+  motion, with the eye, the seal and the lodge kept. Liquid Glass is now a switch of its own (the
+  drop) over the dark or the light theme, so there are four looks. A stored choice is kept; without
+  one the page follows the system theme.
+- WebUI: header, cards and the tab bar share both side edges on every screen; small text has more
+  contrast, and on narrow screens the line under the name no longer runs under the buttons.
 - WebUI: Status and Diagnostics fit one screen without scrolling; the KRILIKD FACTORY card moved to
   Diagnostics, and the report scrolls inside its own box.
 - The read-only VFS probe now covers ColorOS/OxygenOS OEM partitions, including `my_product`,
