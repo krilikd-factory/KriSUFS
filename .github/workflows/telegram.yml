@@ -15,6 +15,11 @@ name: Telegram deliver
 on:
   workflow_dispatch:
     inputs:
+      owner_build:
+        description: 'Send the build to the owner only, never to a group'
+        type: boolean
+        required: false
+        default: false
       chat:
         description: 'Target chat (blank = your DM via TELEGRAM_PRIVATE_CHAT, else the group)'
         required: false
@@ -36,21 +41,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Build and send to the owner's private chat only
+        if: ${{ inputs.owner_build }}
+        env:
+          TG_OWNER: ${{ secrets.KRILIKD_TG_OWNER || secrets.TELEGRAM_PRIVATE_CHAT }}
+          TG_GROUP: '@KRILIKD'
+        run: |
+          set -euo pipefail
+          [ -n "$TG_TOKEN" ] || { echo "::error::No Telegram bot token."; exit 1; }
+          owner="$(bash .github/scripts/tg_owner.sh)"
+          [[ "$owner" =~ ^[0-9]+$ ]] || { echo "::error::No private chat id of the owner."; exit 1; }
+          zip="KriSUSFS-$(sed -n 's/^version=//p' module.prop | head -1)-${GITHUB_SHA:0:7}.zip"
+          bash scripts/build-zip.sh "$RUNNER_TEMP/$zip"
+          send() {
+            curl -sS --retry 3 --max-time 300 --form-string chat_id="$owner" --form-string caption="$2" \
+              -F document=@"$1" "https://api.telegram.org/bot${TG_TOKEN}/sendDocument" > r.json || true
+            jq -e '.ok == true and .result.chat.type == "private"' r.json >/dev/null 2>&1 \
+              || { echo "::error::Not sent: $(jq -r '.description // "?"' r.json 2>/dev/null)"; exit 1; }
+            echo "TG: delivered to the owner: $(basename "$1")"
+          }
+          send "$RUNNER_TEMP/$zip" "🛡 KriSUSFS · тестовая сборка ${GITHUB_SHA:0:7}"
+
       - name: Read version
         id: v
         run: echo "ver=$(sed -n 's/^version=//p' module.prop | head -1)" >> "$GITHUB_OUTPUT"
 
       - name: Build flashable zip
+        if: ${{ !inputs.owner_build }}
         run: |
           chmod +x scripts/build-zip.sh
           scripts/build-zip.sh "KriSUSFS-${{ steps.v.outputs.ver }}.zip"
 
       - name: Send to Telegram
-        if: ${{ env.TG_TOKEN != '' && env.TG_CHAT != '' }}
+        if: ${{ !inputs.owner_build && env.TG_TOKEN != '' && env.TG_CHAT != '' }}
         env:
           TG_TOPIC: ${{ github.event.inputs.topic }}
         run: python3 .github/scripts/tg_send.py "KriSUSFS-${{ steps.v.outputs.ver }}.zip" "${{ steps.v.outputs.ver }}"
 
       - name: Nothing to send
-        if: ${{ env.TG_TOKEN == '' || env.TG_CHAT == '' }}
+        if: ${{ !inputs.owner_build && (env.TG_TOKEN == '' || env.TG_CHAT == '') }}
         run: echo "::warning::Nothing sent — missing TELEGRAM_BOT_TOKEN, or no chat (set TELEGRAM_PRIVATE_CHAT / TELEGRAM_CHAT_ID or fill the chat field)"
