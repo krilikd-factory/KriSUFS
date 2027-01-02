@@ -68,7 +68,7 @@ com.luckyzyx.luckytool com.sevtinge.hyperceiler com.suqi8.oshin lucky.patcher co
 cn.myflv.noactive nep.timeline.freezer com.hchen.appretention github.tornaco.android.thanos me.gm.cleaner
 com.keramidas.TitaniumBackup com.machiav3lli.backup com.dergoogler.mmrl com.dergoogler.mmrl.wx
 io.github.muntashirakon.AppManager org.adaway dev.ukanth.ufirewall flar2.exkernelmanager stericson.busybox"
-TOOL_RE='^(com\.termux|bin\.mt\.|org\.lsposed)'
+TOOL_RE='^(com[.]termux|bin[.]mt[.]|org[.]lsposed)'
 
 on() { eval "[ \"\${$1:-0}\" = 1 ]"; }
 # A line that can be entered as it is: no control characters, no quote (the page drops it), no blank
