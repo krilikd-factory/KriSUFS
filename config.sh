@@ -34,6 +34,9 @@ cfg_stock_tmp=1             # /data/local/tmp as init makes it: owner shell, mod
 cfg_hide_tool_traces=1      # hide leftovers of other root tools that detectors ask for by name
                             #   (Stryker, MIO, luckys, DNA, NoActive, Freezer, AppRetention, swap/gpu
                             #   configs under /data); only what exists, never deleted
+cfg_hide_tool_uids=1        # susfs: a running root manager or root tool does not answer getpriority()
+                            #   asked by another app for its UID. Without it an app finds a live UID
+                            #   whose package it cannot see. More packages: custom_uid_filter.txt
 cfg_hide_sdcard=1           # hide non-standard /sdcard/Android entries
 cfg_hide_recovery=1         # hide custom-recovery folders on /sdcard (TWRP, OrangeFox, PBRP);
                             #   hidden with sus_path_loop, never deleted
@@ -95,7 +98,9 @@ cfg_disable_child_restrict=1 # disable phantom-process monitor restrictions
 cfg_hide_oem_unlock=1       # hide the OEM-unlock toggle state
 
 # ---- advanced (off by default) ---------------------------------------------
-cfg_uid_filter=0            # susfs: priority uid filter for all apps (uid>=10000)
+cfg_uid_filter=0            # susfs: priority uid filter for all apps (uid>=10000). Better left at 0:
+                            #   launcher and media going silent is itself noticeable. When 1, it is
+                            #   used instead of cfg_hide_tool_uids (the kernel keeps one list)
 cfg_custom_uname=0          # use the two values below instead of auto uname
 cfg_uname_release=default
 cfg_uname_version=default

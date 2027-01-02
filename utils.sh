@@ -418,6 +418,44 @@ hide_tool_traces() {
 	return 0
 }
 
+# --- exceptions from the automatic hiding ---------------------------------------------------
+# custom_keep_visible.txt: full paths, shell patterns allowed. It spares entries of the sweeps over
+# /data/local/tmp and /sdcard only: /data/adb and the user's own lists are never affected.
+kept_visible() {   # <path>
+	[ -s "${PERSIST}/custom_keep_visible.txt" ] || return 1
+	_kv_cr=$(printf '\r')
+	while IFS= read -r _kv || [ -n "${_kv}" ]; do
+		_kv=${_kv%"${_kv_cr}"}; _kv=${_kv%/}
+		case "${_kv}" in /sdcard/*) _kv="/storage/emulated/0/${_kv#/sdcard/}" ;; esac
+		case "${_kv}" in /data/local/tmp/*|/storage/emulated/0/*) ;; *) continue ;; esac
+		# shellcheck disable=SC2254 # a pattern on purpose
+		case "$1" in ${_kv}) ksufs_log "[kept visible] $1"; return 0 ;; esac
+	done <"${PERSIST}/custom_keep_visible.txt"
+	return 1
+}
+
+# --- UIDs of running root tools -------------------------------------------------------------
+# HMA hides a package from PackageManager, but getpriority(PRIO_USER, uid) still answers while it
+# runs, and a live UID without a package is a finding. Only the tools are filtered: with every app
+# filtered, launcher and media go silent too, which no stock phone does. An app keeps seeing its own
+# UID. Names that are not installed cost nothing.
+TOOL_PKGS="me.weishu.kernelsu com.rifsxd.ksunext com.sukisu.ultra com.sukisu.nova com.resukisu.resukisu
+com.resukisu.resukisu.dev org.frknkrc44.hma_oss com.termux ru.maximoff.apktool bin.mt.plus bin.mt.plus.canary
+com.speedsoftware.rootexplorer scorpion.ksuwebui.sn io.github.a13e300.ksuwebui"
+hide_tool_uids() {
+	_ul="${KRISUSFS_ROOT:-}/data/system/packages.list"
+	[ -r "${_ul}" ] || return 0
+	susfs_supports set_priority_uid_filter || { ksufs_log "tool-uids: susfs CLI has no set_priority_uid_filter -> skipped"; return 0; }
+	# shellcheck disable=SC2086 # one name per line
+	_pk=$({ printf '%s\n' ${TOOL_PKGS}; sed 's/\r$//' "${PERSIST}/custom_uid_filter.txt" 2>/dev/null; } |
+		awk 'NR==FNR { if ($1 ~ /^[A-Za-z0-9_.]+$/) w[$1]; next }
+			(($1 in w) || $1 ~ /^(com\.termux|bin\.mt\.|org\.lsposed)/) && $2%100000 >= 10000 && $2%100000 <= 19999 {
+				p = p (p ? "," : "") $1 }
+			END { print p }' - "${_ul}")
+	[ -n "${_pk}" ] || return 0
+	_susfs_do uid_filter set_priority_uid_filter "${_pk}"
+}
+
 # --- property helpers --------------------------------------------------------
 rprop_n() { resetprop -n "$1" "$2"; }
 rprop_if() {        # set only if the prop exists and differs
@@ -456,12 +494,13 @@ spoof_props() {
 }
 
 # security patch -> an "aged to the 1st/5th" current value (BASIC/DEVICE friendly)
+# ${CFG_MONTH#0}: busybox ash reads 08 and 09 as broken octal numbers
 spoof_patch_os() {
 	[ -n "${CFG_YEAR}" ] || return 0
 	if [ "${CFG_DAY}" -ge 5 ] 2>/dev/null; then
 		rprop_if ro.build.version.security_patch "${CFG_YEAR}-${CFG_MONTH}-01"
 	elif [ "${CFG_MONTH}" -ge 2 ] 2>/dev/null; then
-		rprop_if ro.build.version.security_patch "${CFG_YEAR}-$(printf '%02d' "$((CFG_MONTH-1))")-01"
+		rprop_if ro.build.version.security_patch "${CFG_YEAR}-$(printf '%02d' "$((${CFG_MONTH#0}-1))")-01"
 	else
 		rprop_if ro.build.version.security_patch "$((CFG_YEAR-1))-12-01"
 	fi
@@ -471,7 +510,7 @@ spoof_patch_vendor() {
 	if [ "${CFG_DAY}" -ge 5 ] 2>/dev/null; then
 		rprop_if ro.vendor.build.security_patch "${CFG_YEAR}-${CFG_MONTH}-05"
 	elif [ "${CFG_MONTH}" -ge 2 ] 2>/dev/null; then
-		rprop_if ro.vendor.build.security_patch "${CFG_YEAR}-$(printf '%02d' "$((CFG_MONTH-1))")-05"
+		rprop_if ro.vendor.build.security_patch "${CFG_YEAR}-$(printf '%02d' "$((${CFG_MONTH#0}-1))")-05"
 	else
 		rprop_if ro.vendor.build.security_patch "$((CFG_YEAR-1))-12-05"
 	fi

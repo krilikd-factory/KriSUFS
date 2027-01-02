@@ -126,7 +126,8 @@ ui_print "- Preparing ${PERSIST}"
 mkdir -p "${PERSIST}/fake_files"
 cp -pf "${DEST_BIN}/susfs" "${PERSIST}/susfs"   # keep a copy to restore each boot
 
-for f in custom_sus_path.txt custom_sus_path_loop.txt custom_sus_map.txt custom_kernel_umount.txt; do
+for f in custom_sus_path.txt custom_sus_path_loop.txt custom_sus_map.txt custom_kernel_umount.txt \
+	custom_uid_filter.txt custom_keep_visible.txt; do
 	[ -f "${PERSIST}/${f}" ] || { : >"${PERSIST}/${f}"; ui_print "  + ${f}"; }
 done
 

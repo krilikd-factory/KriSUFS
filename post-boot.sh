@@ -63,7 +63,7 @@ if [ "${cfg_stock_tmp}" = "1" ]; then stock_shell_tmp; else rm -f "${PERSIST}/.t
 if [ "${cfg_hide_tmp}" = "1" ]; then
 	: >"${PERSIST}/.tmp_hidden"
 	for i in /data/local/tmp/*; do
-		[ -e "${i}" ] && sus_path_loop "${i}" && echo "${i##*/}" >>"${PERSIST}/.tmp_hidden"
+		[ -e "${i}" ] && ! kept_visible "${i}" && sus_path_loop "${i}" && echo "${i##*/}" >>"${PERSIST}/.tmp_hidden"
 	done
 	# n = created; moved in is y in busybox and m in toybox's own help, so both are asked for (the
 	# handler skips a name that is not there)
@@ -104,10 +104,13 @@ _load "${PERSIST}/custom_kernel_umount.txt" kernel_umount
 # ---- hide the stack's own module/bind mounts (surgical; needs add_sus_mount) -
 [ "${cfg_hide_module_mounts}" = "1" ] && hide_module_mounts
 
-# ---- priority uid filter (optional) ----------------------------------------
+# ---- priority uid filter: all apps (optional) or the root tools ---------------
+# One or the other: a second call replaces the list of the first.
 if [ "${cfg_uid_filter}" = "1" ] && [ -f /data/system/packages.list ]; then
 	pkgs=$(awk '$2 >= 10000 {p=p (p?",":"") $1} END{print p}' /data/system/packages.list)
 	[ -n "${pkgs}" ] && "${SUSFS}" set_priority_uid_filter "${pkgs}" 2>/dev/null
+elif [ "${cfg_hide_tool_uids}" = "1" ]; then
+	hide_tool_uids
 fi
 
 # ---- small property tweaks --------------------------------------------------
@@ -155,7 +158,7 @@ fi
 if [ "${cfg_hide_sdcard}" = "1" ]; then
 	for i in "${SD}"/Android/*; do
 		case "${i##*/}" in data|media|obb) continue ;; esac
-		[ -e "${i}" ] && sus_path_loop "${i}"
+		[ -e "${i}" ] && ! kept_visible "${i}" && sus_path_loop "${i}"
 	done
 fi
 
@@ -166,7 +169,7 @@ fi
 # tools to custom_sus_path.txt (WebUI -> "Свои пути").
 if [ "${cfg_hide_sdcard}" = "1" ]; then
 	for name in MT2; do
-		[ -e "${SD}/${name}" ] && sus_path_loop "${SD}/${name}"
+		[ -e "${SD}/${name}" ] && ! kept_visible "${SD}/${name}" && sus_path_loop "${SD}/${name}"
 	done
 fi
 
@@ -174,7 +177,7 @@ fi
 # A recovery leaves its backups and logs here; they are hidden, never deleted (they are the user's).
 if [ "${cfg_hide_recovery}" = "1" ]; then
 	for name in TWRP Fox OrangeFox PBRP; do
-		[ -e "${SD}/${name}" ] && sus_path_loop "${SD}/${name}"
+		[ -e "${SD}/${name}" ] && ! kept_visible "${SD}/${name}" && sus_path_loop "${SD}/${name}"
 	done
 fi
 

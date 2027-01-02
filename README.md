@@ -53,7 +53,7 @@ A **minimal, clean** SUSFS control module. The same job as larger SUSFS managers
 
 <p align="center"><img src="docs/assets/webui-en.jpg" alt="KriSUSFS WebUI: Status, Ward, Fine tuning and Lists, sample data" width="100%"></p>
 
-The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), 15 languages, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only VFS probe on‑device and lets you copy the report or save it to `Download`. Besides the standard partitions, it indexes ColorOS/OxygenOS OEM partitions (`my_product` and others), so a warning is attributed to the module that owns the finding rather than automatically to KriSUSFS. Every setting carries a mark that says when it takes effect: at once or after a reboot. You never *need* it — defaults are set to work on install.
+The all‑seeing eye, in the house visual language (emerald + AMOLED): three themes (dark / light / glass), 15 languages, a live SUSFS status view and grouped toggles, with the real module icon in the top‑left (parity with the rest of the stack). A **Diagnostics** tab (`Проверка`) runs the read‑only VFS probe on‑device and lets you copy the report or save it to `Download`. Besides the standard partitions, it indexes ColorOS/OxygenOS OEM partitions (`my_product` and others), so a warning is attributed to the module that owns the finding rather than automatically to KriSUSFS. It also lists the live mounts made by root with their owner (AutoSystemBoost, a module, KriSUSFS), which catches a bind whose file lives outside any module folder; files replaced without a mount are not in that list. Every setting carries a mark that says when it takes effect: at once or after a reboot. You never *need* it — defaults are set to work on install.
 
 ## 🛡️ What it does (defaults)
 
@@ -65,10 +65,11 @@ The all‑seeing eye, in the house visual language (emerald + AMOLED): three the
 | Kernel | `su_compat` · `selinux_hide` · AVC‑log spoof (native `avc_spoof` + susfs fallback) · uname spoof (KMI‑consistent, cached) |
 | Boot parameters | `/proc/bootconfig` (GKI) or `/proc/cmdline` served without the unlock tells: `verifiedbootstate` → green, `vbmeta.device_state` → locked, `warranty_bit`, `flash.locked`, `verifiedbooterror` dropped. Every other byte stays; nothing is set on a locked phone (`cfg_spoof_cmdline`) |
 | Leftovers | other root tools under `/data` (Stryker, NoActive, Freezer, MIO…) · custom‑recovery folders on `/sdcard` (TWRP, OrangeFox, PBRP: hidden, never deleted) · `/system/addon.d` and lineage/crdroid init scripts · `/proc/fs/{ext4,jbd2,f2fs}/loopN` of the modules image (APEX loops stay) |
+| Processes | a running root manager or root tool does not answer `getpriority()` asked by another app for its UID, so an app that cannot see the package does not find its live UID either (`cfg_hide_tool_uids`, on; a built‑in list of root managers and tools, plus `custom_uid_filter.txt`). Launcher and media keep answering as on a stock phone. The filter of every app (`cfg_uid_filter`) stays off: when turned on it replaces this one |
 | Hygiene | remove `..5.u.S` + KSU‑manager dirs from `/sdcard` (kept clean via inotify) |
 | Properties | verified‑boot / security‑patch spoof — *delegated to KRINTEGRITY when present* |
 
-Custom `add_sus_path` / `add_sus_map` / `kernel umount` lists live in `/data/adb/krisusfs` and are editable from the WebUI.
+Custom `add_sus_path` / `add_sus_map` / `kernel umount` lists live in `/data/adb/krisusfs` and are editable from the WebUI. The kernel umount list acts only on apps that have "Umount modules" on in the root manager, and on isolated processes; with the switch off (the default posture above) it leaves every other app alone. Two more lists there: `custom_uid_filter.txt` (extra packages for the `getpriority()` filter) and `custom_keep_visible.txt` (exceptions from the automatic hiding in `/data/local/tmp` and on `/sdcard`: full paths, `*` and `?` allowed, empty by default; what is listed there is visible to detectors too, and the WebUI warns about a pattern that ends in `/*`).
 
 ## 🔁 Install and forget
 

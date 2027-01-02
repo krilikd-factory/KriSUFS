@@ -60,6 +60,18 @@ jobs:
       - name: VFS probe covers ColorOS OEM partitions without mount writes
         run: sh tests/vfs_probe_partitions.sh
 
+      - name: getpriority() UID filter for the root tools, the all-apps filter wins
+        run: sh tests/tool_uids.sh
+
+      - name: Exceptions from the automatic /data/local/tmp and /sdcard hiding
+        run: sh tests/keep_visible.sh
+
+      - name: Aged security patch date in August and September
+        run: sh tests/patch_date.sh
+
+      - name: VFS probe lists live root-made mounts with their owner
+        run: sh tests/root_mounts.sh
+
       - name: shellcheck (non-blocking)
         continue-on-error: true
         run: |

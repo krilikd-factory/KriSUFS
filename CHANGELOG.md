@@ -22,6 +22,26 @@
 - **WebUI: «Статус» и «Проверка» помещаются на один экран без прокрутки** на любой высоте, языке и
   размере шрифта; отчёт проверки прокручивается внутри своей рамки. Карточка KRILIKD FACTORY
   перенесена на «Проверку».
+- **Запущенные root-менеджер и root-утилиты не отвечают на `getpriority()`** другим приложениям
+  (`cfg_hide_tool_uids`, вкл.): скрытый пакет больше не выдаёт себя живым UID без пакета. Фильтр
+  точечный — встроенный список менеджеров и утилит плюс свой `custom_uid_filter.txt` (поле на
+  «Списках»); лаунчер и медиа отвечают как на стоке. Фильтр всех приложений (`cfg_uid_filter`)
+  остаётся выключенным и, если его включить, заменяет точечный: ядро держит один список. Снимает
+  один сигнал рантайма, а не вердикт о скрытых пакетах. `tests/tool_uids.sh`.
+- **«Оставить видимыми» (`custom_keep_visible.txt`, по умолчанию пуст):** исключения из
+  автоматического скрытия в `/data/local/tmp` и на `/sdcard`, и при загрузке, и для новых файлов.
+  `/sdcard/…` понимается так же, как `/storage/emulated/0/…`, строки с CRLF работают; `/data/adb`
+  и свои списки не затрагиваются. WebUI предупреждает о шаблоне, который кончается на `/*`.
+  `tests/keep_visible.sh`.
+- **Проверка: раздел [G] — живые маунты, сделанные root, с владельцем** (AutoSystemBoost, модуль,
+  KriSUSFS), не больше 40 строк и итог. Только чтение; файлы, подменённые без маунта, туда не
+  попадают. `tests/root_mounts.sh`.
+- **Исправлено: дата патча безопасности 1-4 августа и сентября** получалась вида `2027--01`:
+  ash читал месяц `08`/`09` как восьмеричное число. Касается только работы без KRINTEGRITY.
+  `tests/patch_date.sh`.
+- WebUI и README: список kernel umount действует только на приложения с включённым
+  «Размонтировать модули» и на изолированные процессы.
+- На телефоне эти изменения ещё не проверялись; тесты выполнены на хосте.
 
 ### English
 - WebUI: a KRILIKD FACTORY card with the state of the whole stack; alone, the module works as before.
@@ -32,6 +52,16 @@
 - The read-only VFS probe now covers ColorOS/OxygenOS OEM partitions, including `my_product`,
   so third-party overlay findings can be attributed to their owning module. No mount, VFS or
   kstat policy is changed, and no global unmount is added.
+- A running root manager or root tool no longer answers `getpriority()` asked by other apps for its
+  UID (`cfg_hide_tool_uids`, on): a built-in list plus `custom_uid_filter.txt`. The all-apps filter
+  stays off and replaces this one when turned on.
+- `custom_keep_visible.txt` (empty by default): exceptions from the automatic `/data/local/tmp` and
+  `/sdcard` hiding, at boot and for new files; the WebUI warns about a pattern ending in `/*`.
+- Diagnostics: section [G] lists live mounts made by root with their owner, capped at 40 lines.
+- Fixed: a malformed security patch date on the 1st-4th of August and September under ash.
+- WebUI and README: the kernel umount list acts only on apps with "Umount modules" on and on
+  isolated processes.
+- Not yet tested on a phone; the tests ran on a host.
 
 ## V4
 

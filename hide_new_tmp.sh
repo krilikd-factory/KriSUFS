@@ -11,6 +11,11 @@ _n=$3
 case "${_n}" in ''|.*|*/*) exit 0 ;; esac
 [ -e "$2/${_n}" ] || exit 0
 grep -qxF "${_n}" "${SEEN}" 2>/dev/null && exit 0
+# the exceptions of the boot sweep hold here too; utils.sh is read only when there are any
+if [ -s "${PERSIST}/custom_keep_visible.txt" ] && [ -f "${0%/*}/utils.sh" ]; then
+	. "${0%/*}/utils.sh"
+	kept_visible "$2/${_n}" && exit 0
+fi
 "${SUSFS}" add_sus_path_loop "$2/${_n}" 2>/dev/null || exit 0
 echo "${_n}" >>"${SEEN}"
 grep -q '^cfg_debug_log=1' "${PERSIST}/config.sh" 2>/dev/null &&
