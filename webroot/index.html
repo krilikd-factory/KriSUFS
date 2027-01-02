@@ -238,6 +238,12 @@
             <div class="lodge-meta"><span id="lodge-pct">0%</span><i>·</i><span id="lodge-time">0 s</span></div>
           </div>
           <p class="note vfs-sum" id="vfs-sum" hidden></p>
+          <!-- What to enter on the Lists page of this phone, and the whole report: one box at a time. -->
+          <div class="segmented vfs-seg" id="vfs-seg" role="group" hidden>
+            <button type="button" data-pane="recs" aria-pressed="true"><span data-i18n="rec_title">Рекомендации</span><b id="rec-n"></b></button>
+            <button type="button" data-pane="vfs-out" aria-pressed="false" data-i18n="rec_report">Отчёт</button>
+          </div>
+          <div class="log recs" id="recs" hidden></div>
           <pre class="log" id="vfs-out" hidden></pre>
         </div>
       </div>

@@ -12,6 +12,8 @@ SUSFS через её userspace-CLI. Отвечай владельцу по-ру
 - `customize.sh` — установщик: восстанавливает/version-gate'ит SUSFS CLI, гасит конкурентов.
 - `post-fs-data.sh`, `post-boot.sh`, `boot-completed.sh` — стадии загрузки.
 - `utils.sh` — общие функции, в т.ч. `stack_props_owned()` (отдача свойств KRINTEGRITY).
+- `diagnostics/` — проверка только на чтение: `vfs_probe.sh` и её последний раздел `list_advice.sh`
+  (рекомендации для «Списков»; причины переводятся ключами `r_*` в `webroot/app.js`).
 - `tools/susfs` — **чужой** CLI SUSFS (GPL-2.0), встроен без изменений; только вызываем.
 - `webroot/` — масонский WebUI «глаз» (15 языков; тёмная и светлая тема, Liquid Glass поверх любой).
 - `CREDITS.md`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `LICENSE` — атрибуция.

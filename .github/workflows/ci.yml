@@ -72,6 +72,12 @@ jobs:
       - name: VFS probe lists live root-made mounts with their owner
         run: sh tests/root_mounts.sh
 
+      - name: Recommendations for the Lists page, every rule and its silent case
+        run: sh tests/list_advice.sh
+
+      - name: The WebUI checks the recommendations and enters a line once
+        run: node tests/webui_recs.js
+
       - name: WebUI root bridge keeps the page free, falls back to exec
         run: node tests/webui_bridge.js
 

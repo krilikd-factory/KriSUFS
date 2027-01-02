@@ -76,7 +76,7 @@ main.vcenter{justify-content:safe center}
 #app.fit #v-diag.has-log{flex-grow:1}
 #app.fit .has-log .diag-card{flex:1 0 auto;display:flex;flex-direction:column}
 #app.fit .has-log .diag-card .card-body{flex:1 0 auto}
-#app.fit .has-log #vfs-out{flex:1 0 0;min-height:130px;max-height:none;height:0;margin:0}
+#app.fit .has-log :is(#vfs-out,#recs){flex:1 0 0;min-height:130px;max-height:none;height:0;margin:0}
 .view{display:flex;flex-direction:column;gap:12px}
 
 /* ===================== HERO ===================== */
@@ -205,6 +205,27 @@ html[data-theme="light"] .hero-verdict{color:color-mix(in srgb,var(--tone) 78%,v
 .lodge-meta{display:flex;gap:7px;font:600 12px/1 var(--mono);color:var(--faint);font-variant-numeric:tabular-nums}
 .lodge-meta i{opacity:.5;font-style:normal}
 .vfs-sum{font-weight:700;color:var(--good)}.vfs-sum.warn{color:var(--warn)}
+
+/* ---------- what to enter on the Lists page, after the probe ---------- */
+.vfs-seg{display:flex;gap:4px;padding:3px;border-radius:var(--r-md)}
+.vfs-seg button{flex:1 1 0;min-width:0;min-height:38px;padding:4px 8px;border:0;border-radius:11px;background:none;font-size:13px;font-weight:700;color:var(--muted)}
+.vfs-seg b{margin-left:6px;font:700 12px/1 var(--mono)}
+.log.recs{display:flex;flex-direction:column;gap:12px;font-family:inherit;white-space:normal;word-break:normal;overflow-wrap:anywhere;overscroll-behavior:contain}
+.recs>*{flex:0 0 auto}
+.recs .btn{min-height:40px;padding:8px 14px;font-size:13px}
+.rec-none{font-size:13.5px;color:var(--good)}
+.rec-g h3{margin:0;padding-bottom:5px;border-bottom:1px solid var(--hair);font-size:12px;font-weight:700;color:var(--accent-text)}
+.rec{display:flex;align-items:center;gap:12px;padding:9px 0}
+.rec+.rec{border-top:1px solid var(--line-soft)}
+.rec-main{flex:1;min-width:0}
+.rec-v{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--text)}
+.rec-v.sw{font-family:inherit;font-size:13.5px}
+.rec-why{margin-top:3px;font-size:12px;line-height:1.45;color:var(--muted)}
+.recs .rec-btn{width:auto;max-width:42%;flex:0 0 auto;overflow-wrap:normal;border-color:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent-text)}
+.recs .rec-btn.done{border-color:var(--hair);color:var(--faint)}
+/* the field or the switch a recommendation opened */
+.field.hit .area{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
+.row.hit{background:var(--pill);border-radius:var(--r-sm);box-shadow:var(--pill-edge);padding-left:8px;padding-right:8px;margin:0 -8px}
 
 /* ---------- switch rows ---------- */
 /* Rows below the screen are neither laid out nor painted until they are scrolled to: the longest

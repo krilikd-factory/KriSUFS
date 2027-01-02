@@ -48,6 +48,18 @@
 - **Проверка: раздел [G] — живые маунты, сделанные root, с владельцем** (AutoSystemBoost, модуль,
   KriSUSFS), не больше 40 строк и итог. Только чтение; файлы, подменённые без маунта, туда не
   попадают. `tests/root_mounts.sh`.
+- **Проверка заканчивается личными рекомендациями для страницы «Списки»** (раздел [H],
+  `diagnostics/list_advice.sh`): какую строку внести, в какое поле и почему, по тому, что найдено именно
+  на этом телефоне. Это следы root-утилит на `/sdcard`, в `/data/local` и файлы с точкой в
+  `/data/local/tmp`, root-утилиты не из встроенного списка, файлы модулей в картах приложений, живые
+  маунты чужих модулей. Если вместо строки нужен выключенный переключатель на «Защите», назван он.
+  Ещё отчёт находит лишнее в самих списках: повторы, пропавшие пути, строку не в том поле, скрытый
+  файл прошивки, слишком широкое исключение. Не больше 12 советов, сильные первыми; нечего вносить —
+  так и сказано. Раздел только читает.
+- **WebUI: после проверки открыт блок «Рекомендации», полный отчёт рядом.** Кнопка ставит строку в её
+  поле и открывает «Списки» на этом поле, второй раз строка не добавится; «Внести всё» берёт
+  бесспорное. Записывается это по-прежнему только кнопкой «Сохранить списки». Тексты на 15 языках.
+  `tests/list_advice.sh`, `tests/webui_recs.js`.
 - **Исправлено: дата патча безопасности 1-4 августа и сентября** получалась вида `2027--01`:
   ash читал месяц `08`/`09` как восьмеричное число. Касается только работы без KRINTEGRITY.
   `tests/patch_date.sh`.
@@ -79,6 +91,16 @@
 - `custom_keep_visible.txt` (empty by default): exceptions from the automatic `/data/local/tmp` and
   `/sdcard` hiding, at boot and for new files; the WebUI warns about a pattern ending in `/*`.
 - Diagnostics: section [G] lists live mounts made by root with their owner, capped at 40 lines.
+- **The check ends with recommendations for the Lists page of this phone** (section [H],
+  `diagnostics/list_advice.sh`): the line, its field and the reason, from what was found there: traces of
+  root tools on `/sdcard`, in `/data/local` and dot-files in `/data/local/tmp`, root tools the built-in
+  list does not know, module files in the maps of apps, live mounts of other modules. Where a switch of
+  the Ward page is off and is the right answer, it is named instead. Needless lines in the lists are
+  reported too: repeated, gone, in the wrong field, a hidden system file, too wide an exception. At most
+  12, the strongest first; nothing to add is said plainly. The section only reads.
+- WebUI: the check opens on "Recommendations", with the full report beside it. A button puts the line
+  into its field once and opens the Lists page there; "Add all" takes what needs no decision. Only "Save
+  lists" writes, as before. 15 languages.
 - Fixed: a malformed security patch date on the 1st-4th of August and September under ash.
 - WebUI and README: the kernel umount list acts only on apps with "Umount modules" on and on
   isolated processes.

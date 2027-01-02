@@ -166,7 +166,7 @@ fi
 # Detectors enumerate primary storage for tell-tale tool folders (e.g. MT
 # Manager's /sdcard/MT2). These sit at the /sdcard root, so the Android/* sweep
 # above never reaches them. Only hide entries that actually exist; add your own
-# tools to custom_sus_path.txt (WebUI -> "Свои пути").
+# tools to custom_sus_path_loop.txt (WebUI -> "Свои пути"): add_sus_path runs before /sdcard is there.
 if [ "${cfg_hide_sdcard}" = "1" ]; then
 	for name in MT2; do
 		[ -e "${SD}/${name}" ] && ! kept_visible "${SD}/${name}" && sus_path_loop "${SD}/${name}"

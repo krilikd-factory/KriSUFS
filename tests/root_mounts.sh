@@ -8,7 +8,7 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL root mounts: $*" >&2; exit 1; }
 P="$ROOT/diagnostics/vfs_probe.sh"
-sed -n '/^# G: /,/^prog 7 100/p' "$P" >"$T/g"
+sed -n '/^# G: /,/^prog 7 99/p' "$P" >"$T/g"
 [ -s "$T/g" ] || fail "the probe has no section G"
 cat >"$T/mi" <<'M'
 22 1 0:21 / /proc rw,nosuid,nodev,noexec,relatime shared:11 - proc proc rw
